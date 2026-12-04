@@ -65,6 +65,13 @@
 
   /* ---------- 헤더 ---------- */
 
+  // "DuckDol.Wiki"처럼 점이 있으면 점 뒤를 <i>로 감싸 다른 색으로 보이게 한다 (CSS .logo-text strong i).
+  function logoName() {
+    const i = S.name.lastIndexOf(".");
+    if (i < 1) return esc(S.name);
+    return esc(S.name.slice(0, i)) + "<i>" + esc(S.name.slice(i)) + "</i>";
+  }
+
   function renderHeader() {
     const el = document.getElementById("site-header");
     if (!el) return;
@@ -110,8 +117,8 @@
       <div class="brandbar">
         <div class="container brandbar-in">
           <a class="logo" href="index.html">
-            <span class="logo-mark">S</span>
-            <span class="logo-text"><strong>${esc(S.name)}</strong><em>${esc(S.tagline)}</em></span>
+            <span class="logo-mark" aria-hidden="true">${esc(S.name.charAt(0))}</span>
+            <span class="logo-text"><strong>${logoName()}</strong><em>${esc(S.tagline)}</em></span>
           </a>
           <form class="topsearch" action="board.html" method="get" role="search">
             <input type="search" name="q" placeholder="게시글 검색" aria-label="검색어">

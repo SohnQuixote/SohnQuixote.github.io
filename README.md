@@ -1,4 +1,4 @@
-# SohnQuixote.github.io
+# DuckDol.Wiki (SohnQuixote.github.io)
 
 GitHub Pages로 운영하는 포털형 사이트 뼈대. 게시판은 **GitHub Discussions**를 저장소로 쓴다.
 

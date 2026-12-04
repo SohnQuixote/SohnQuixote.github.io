@@ -4,8 +4,8 @@
  * (헤더/푸터/LNB는 layout.js가 이 값을 읽어서 그린다)
  */
 window.SITE = {
-  name: "SOHN LOG",
-  tagline: "기록하고 나누는 작은 광장",
+  name: "DuckDol.Wiki",
+  tagline: "함께 쓰고 함께 키우는 위키",
   owner: "SohnQuixote",
   repo: "SohnQuixote.github.io",
 
