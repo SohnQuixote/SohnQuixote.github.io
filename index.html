@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOHN LOG</title>
+  <meta name="description" content="기록하고 나누는 작은 광장">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+
+  <div class="ticker">
+    <div class="container ticker-in">
+      <span class="ticker-label">NOTICE</span>
+      <a class="ticker-item" id="ticker" href="board.html?cat=announcements">공지를 불러오는 중…</a>
+    </div>
+  </div>
+
+  <main id="content" class="container home-grid">
+    <div>
+      <section class="headline" id="headline">
+        <p class="loading">게시글을 불러오는 중…</p>
+      </section>
+      <div class="section-grid" id="sections"></div>
+    </div>
+
+    <aside>
+      <div class="aside-box login-box">
+        <h3>참여하기</h3>
+        <p>글쓰기와 댓글은 GitHub 계정으로 합니다. 따로 가입할 필요가 없습니다.</p>
+        <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 새 글 쓰기</a>
+        <a class="btn" href="guide.html#write">이용 방법 보기</a>
+      </div>
+      <div class="aside-box">
+        <h3>인기글</h3>
+        <ol class="rank" id="rank"></ol>
+      </div>
+      <a class="banner" href="board.html?cat=q-a"><strong>질문답변</strong><span>막히는 부분을 같이 풀어 봐요 →</span></a>
+      <a class="banner alt" href="board.html?cat=show-and-tell"><strong>자료실</strong><span>만든 것을 자랑해 주세요 →</span></a>
+    </aside>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/home.js"></script>
+</body>
+</html>

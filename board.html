@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>커뮤니티 | SOHN LOG</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2 id="board-title">전체글</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <p class="board-desc" id="board-desc"></p>
+      <div class="board-top">
+        <span id="board-count"></span>
+      </div>
+
+      <table class="board-table">
+        <caption class="skip">게시글 목록</caption>
+        <thead>
+          <tr>
+            <th class="col-num" scope="col">번호</th>
+            <th class="col-cat" scope="col">분류</th>
+            <th scope="col">제목</th>
+            <th class="col-author" scope="col">글쓴이</th>
+            <th class="col-date" scope="col">날짜</th>
+            <th class="col-up" scope="col">추천</th>
+          </tr>
+        </thead>
+        <tbody id="board-body">
+          <tr><td colspan="6" class="loading">불러오는 중…</td></tr>
+        </tbody>
+      </table>
+
+      <nav class="pagination" id="pagination" aria-label="페이지"></nav>
+
+      <div class="board-bottom">
+        <form class="board-search" id="board-search" role="search">
+          <select name="field" aria-label="검색 대상">
+            <option value="title">제목</option>
+            <option value="all">제목+내용</option>
+            <option value="author">글쓴이</option>
+          </select>
+          <input type="search" name="q" placeholder="검색어 입력" aria-label="검색어">
+          <button class="btn" type="submit">검색</button>
+        </form>
+        <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 글쓰기</a>
+      </div>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/board.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>게시글 | SOHN LOG</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2 id="board-title">게시글</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <article id="post"><p class="loading">불러오는 중…</p></article>
+
+      <div class="view-actions">
+        <a class="btn" id="list-btn" href="board.html">☰ 목록</a>
+        <div>
+          <a class="btn" id="origin-btn" href="#" target="_blank" rel="noopener" hidden>GitHub에서 보기 · 수정</a>
+          <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 글쓰기</a>
+        </div>
+      </div>
+
+      <ul class="view-nav" id="view-nav"></ul>
+
+      <section class="comments" id="comments" hidden>
+        <h3>댓글</h3>
+        <div id="giscus"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/view.js"></script>
+</body>
+</html>
