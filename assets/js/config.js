@@ -51,9 +51,9 @@ window.SITE = {
   // giscus(https://giscus.app) 설정값. 레포에 giscus 앱을 설치한 뒤 giscus.app에서 확인할 수 있다.
   // 비워 두면 글 보기 화면에서 댓글 대신 "GitHub에서 댓글 달기" 링크를 보여 준다.
   giscus: {
-    repoId: "",
+    repoId: "R_kgDOWG3L0Q",
     category: "General",
-    categoryId: ""
+    categoryId: "DIC_kwDOWG3L0c4DMqE8"
   },
 
   pageSize: 15
