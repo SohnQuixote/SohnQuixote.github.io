@@ -54,8 +54,8 @@ window.SITE = {
   // anon key는 공개용 키라 여기 적어도 된다. 쓰기 권한은 schema.sql의 함수가 비밀번호로 막는다.
   // 비워 두면 data/posts.json을 읽는 읽기 전용 모드로 동작한다.
   supabase: {
-    url: "",
-    anonKey: ""
+    url: "https://lspgvedrtmvirlogyszw.supabase.co",
+    anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
   pageSize: 15
