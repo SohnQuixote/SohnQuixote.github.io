@@ -4,22 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DuckDol.Wiki</title>
-  <meta name="description" content="함께 쓰고 함께 키우는 위키">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <meta name="description" content="수달 임금이 다스리는 기록의 궁궐">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body id="top">
   <header id="site-header"></header>
 
+  <!-- 사이트의 얼굴: 수달 임금 어진(御眞). 액자는 CSS의 금테 이중 테두리. -->
+  <section class="hero">
+    <div class="container hero-in">
+      <figure class="hero-portrait">
+        <img src="assets/img/king.jpg" alt="익선관과 홍색 곤룡포 차림에 안경을 쓰고 웃고 있는 수달 임금" width="1200" height="1697">
+        <figcaption>御眞 · 수달 임금</figcaption>
+      </figure>
+      <div class="hero-text">
+        <p class="hero-eyebrow"><i data-icon="crown"></i> 어명(御命)</p>
+        <h1>어서 오시게,<br>과인의 위키에.</h1>
+        <p>공부한 것, 만든 것, 떠도는 이야기까지 모두 이 궁궐의 기록이 된다.
+          가입도 로그인도 필요 없다. 닉네임과 비밀번호 하나면 누구든 글을 올리고 고칠 수 있다.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="write.html"><i data-icon="pen"></i> 글 올리기</a>
+          <a class="btn ghost" href="board.html"><i data-icon="list"></i> 전체글 보기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="ticker">
     <div class="container ticker-in">
-      <span class="ticker-label">NOTICE</span>
-      <a class="ticker-item" id="ticker" href="board.html?cat=announcements">공지를 불러오는 중…</a>
+      <span class="ticker-label">공지</span>
+      <a class="ticker-item" id="ticker" href="board.html?cat=notice">공지를 불러오는 중…</a>
     </div>
   </div>
 
   <main id="content" class="container home-grid">
     <div>
+      <!-- 진행 중인 이벤트. home.js가 가장 최근 이벤트 글로 링크와 문구를 채운다. -->
+      <a class="event-banner" id="event-banner" href="board.html?cat=event">
+        <span class="event-poster"><img src="assets/img/event-twilight.jpg" alt="" loading="lazy"></span>
+        <span class="event-text">
+          <span class="event-tag">EVENT</span>
+          <strong id="event-title">질서의 황혼 ~가려진 옥좌~</strong>
+          <span id="event-excerpt">붉은 달이 뜬 밤, 근정전이 불타고 옥좌가 연기 속에 가려졌다. 옥좌를 가린 자는 누구인가.</span>
+          <span class="event-go">자세히 보기 <i data-icon="next"></i></span>
+        </span>
+      </a>
+
       <section class="headline" id="headline">
         <p class="loading">게시글을 불러오는 중…</p>
       </section>
@@ -29,22 +62,24 @@
     <aside>
       <div class="aside-box login-box">
         <h3>참여하기</h3>
-        <p>글쓰기와 댓글은 GitHub 계정으로 합니다. 따로 가입할 필요가 없습니다.</p>
-        <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 새 글 쓰기</a>
+        <p>가입할 필요 없습니다. 닉네임과 비밀번호만 정하면 글과 댓글을 남기고, 같은 비밀번호로 고치거나 지울 수 있습니다.</p>
+        <a class="btn primary" id="write-btn" href="write.html"><i data-icon="pen"></i> 새 글 쓰기</a>
         <a class="btn" href="guide.html#write">이용 방법 보기</a>
       </div>
       <div class="aside-box">
         <h3>인기글</h3>
         <ol class="rank" id="rank"></ol>
       </div>
-      <a class="banner" href="board.html?cat=q-a"><strong>질문답변</strong><span>막히는 부분을 같이 풀어 봐요 →</span></a>
-      <a class="banner alt" href="board.html?cat=show-and-tell"><strong>자료실</strong><span>만든 것을 자랑해 주세요 →</span></a>
+      <a class="banner" href="board.html?cat=qna"><strong>질문답변</strong><span>막히는 부분을 같이 풀어 봐요</span></a>
+      <a class="banner alt" href="board.html?cat=pds"><strong>자료실</strong><span>만든 것을 자랑해 주세요</span></a>
     </aside>
   </main>
 
   <footer id="site-footer"></footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/home.js"></script>
 </body>

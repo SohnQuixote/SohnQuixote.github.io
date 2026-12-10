@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>커뮤니티 | DuckDol.Wiki</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body id="top">
@@ -34,11 +36,12 @@
             <th scope="col">제목</th>
             <th class="col-author" scope="col">글쓴이</th>
             <th class="col-date" scope="col">날짜</th>
+            <th class="col-views" scope="col">조회</th>
             <th class="col-up" scope="col">추천</th>
           </tr>
         </thead>
         <tbody id="board-body">
-          <tr><td colspan="6" class="loading">불러오는 중…</td></tr>
+          <tr><td colspan="7" class="loading">불러오는 중…</td></tr>
         </tbody>
       </table>
 
@@ -52,16 +55,18 @@
             <option value="author">글쓴이</option>
           </select>
           <input type="search" name="q" placeholder="검색어 입력" aria-label="검색어">
-          <button class="btn" type="submit">검색</button>
+          <button class="btn" type="submit"><i data-icon="search"></i> 검색</button>
         </form>
-        <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 글쓰기</a>
+        <a class="btn primary" id="write-btn" href="write.html"><i data-icon="pen"></i> 글쓰기</a>
       </div>
     </main>
   </div>
 
   <footer id="site-footer"></footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/board.js"></script>
 </body>

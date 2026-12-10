@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>글쓰기 | DuckDol.Wiki</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2 id="write-title">글쓰기</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <p class="notice-box" id="readonly-note" hidden>
+        아직 글 저장소(Supabase)가 연결되지 않았습니다. 운영자가 <code>assets/js/config.js</code>에 값을 넣으면 바로 글을 쓸 수 있습니다.
+      </p>
+
+      <form class="write-form" id="write-form">
+        <div class="field-row">
+          <label class="field">
+            <span>분류</span>
+            <select name="category" id="category" required></select>
+          </label>
+          <label class="field grow">
+            <span>제목</span>
+            <input name="title" maxlength="100" required placeholder="제목을 입력하세요">
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>닉네임</span>
+            <input name="author" maxlength="20" required placeholder="닉네임" autocomplete="nickname">
+          </label>
+          <label class="field">
+            <span id="pw-label">비밀번호</span>
+            <input name="password" type="password" minlength="4" required placeholder="4자 이상" autocomplete="new-password">
+          </label>
+        </div>
+        <p class="field-hint" id="pw-hint">수정·삭제할 때 이 비밀번호가 필요합니다. 잊으면 되찾을 수 없으니 기억해 두세요.</p>
+
+        <div class="editor">
+          <div class="editor-bar" role="toolbar" aria-label="본문 도구">
+            <div class="editor-tabs" role="tablist">
+              <button type="button" role="tab" class="is-active" data-tab="edit" aria-selected="true">작성</button>
+              <button type="button" role="tab" data-tab="preview" aria-selected="false">미리보기</button>
+            </div>
+            <div class="editor-tools">
+              <button type="button" data-md="bold" title="굵게"><b>B</b></button>
+              <button type="button" data-md="h2" title="소제목">H</button>
+              <button type="button" data-md="quote" title="인용">❝</button>
+              <button type="button" data-md="list" title="목록"><i data-icon="list"></i></button>
+              <button type="button" id="img-btn" title="이미지 올리기"><i data-icon="image"></i> 이미지</button>
+              <input type="file" id="img-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+            </div>
+          </div>
+          <textarea name="body" id="body" rows="18" maxlength="50000" placeholder="내용을 입력하세요. 마크다운(**굵게**, ## 소제목, - 목록)을 쓸 수 있습니다."></textarea>
+          <div class="view-body editor-preview" id="preview" hidden></div>
+        </div>
+
+        <div class="write-actions">
+          <a class="btn" id="cancel-btn" href="board.html">취소</a>
+          <button class="btn primary" type="submit" id="submit-btn"><i data-icon="pen"></i> 등록</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/write.js"></script>
+</body>
+</html>

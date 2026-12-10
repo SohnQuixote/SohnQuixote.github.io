@@ -17,7 +17,7 @@
   document.getElementById("board-title").textContent = title;
   document.getElementById("board-desc").textContent = board ? board.desc
     : (q ? `"${q}" 검색 결과입니다.` : "모든 게시판의 글을 최신순으로 모아 봅니다.");
-  document.getElementById("write-btn").href = newPostUrl(cat || "general");
+  document.getElementById("write-btn").href = newPostUrl(cat);
 
   // 검색 폼: 현재 분류는 유지하고 페이지는 1로 돌린다.
   const form = document.getElementById("board-search");
@@ -54,8 +54,9 @@
       <td class="num">${num}</td>
       <td class="cat"><span class="badge cat">${esc(boardName(p.category))}</span></td>
       <td class="subject"><a href="view.html?no=${p.no}">${esc(p.title)}</a>${p.comments ? `<span class="cmt">[${p.comments}]</span>` : ""}${isNew(p.createdAt) ? '<span class="badge new">N</span>' : ""}</td>
-      <td class="author"><span class="who">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" loading="lazy">` : ""}${esc(p.author)}</span></td>
+      <td class="author"><span class="who">${esc(p.author)}</span></td>
       <td class="date">${fmtDate(p.createdAt)}</td>
+      <td class="views">${p.views}</td>
       <td class="up">${p.upvotes}</td>
     </tr>`;
   }
@@ -82,8 +83,8 @@
 
     // 공지는 다른 게시판 목록 위에 최대 3개 고정한다. 공지게시판 자체와 검색 결과에는 고정하지 않는다.
     let pinned = [];
-    if (cat !== "announcements" && !q) {
-      pinned = posts.filter((p) => p.category === "announcements").slice(0, 3);
+    if (cat !== "notice" && !q) {
+      pinned = posts.filter((p) => p.category === "notice").slice(0, 3);
       // 전체글 목록에서는 고정된 공지가 아래에 한 번 더 나오지 않게 뺀다.
       list = list.filter((p) => !pinned.includes(p));
     }
@@ -95,12 +96,12 @@
     const body = document.getElementById("board-body");
     if (!rows.length) {
       body.innerHTML = pinned.map((p) => row(p, true)).join("") +
-        `<tr><td colspan="6" class="empty">${q ? "검색 결과가 없습니다." : "아직 글이 없습니다."}</td></tr>`;
+        `<tr><td colspan="7" class="empty">${q ? "검색 결과가 없습니다." : "아직 글이 없습니다."}</td></tr>`;
     } else {
       body.innerHTML = pinned.map((p) => row(p, true)).join("") + rows.map((p) => row(p, false)).join("");
     }
     document.getElementById("pagination").innerHTML = pager(total);
   }).catch((e) => {
-    document.getElementById("board-body").innerHTML = `<tr><td colspan="6" class="error">목록을 불러오지 못했습니다. (${esc(e.message)})</td></tr>`;
+    document.getElementById("board-body").innerHTML = `<tr><td colspan="7" class="error">목록을 불러오지 못했습니다. (${esc(e.message)})</td></tr>`;
   });
 })();

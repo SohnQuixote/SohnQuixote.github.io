@@ -41,26 +41,66 @@
     return new URLSearchParams(location.search).get(name);
   }
 
-  // posts.json은 페이지마다 한 번만 받는다. GitHub Actions가 배포 때마다 새로 만든다.
-  let postsPromise = null;
+  // 글 목록은 store.js가 가져온다. store.js를 안 불러온 페이지(소개 등)에서는 쓰지 않는다.
   function loadPosts() {
-    if (!postsPromise) {
-      postsPromise = fetch("data/posts.json", { cache: "no-cache" })
-        .then((r) => {
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          return r.json();
-        })
-        .then((j) => {
-          j.posts.sort((a, b) => b.no - a.no);
-          return j;
-        });
-    }
-    return postsPromise;
+    return window.STORE.loadPosts();
   }
 
   function newPostUrl(slug) {
-    const base = "https://github.com/" + S.owner + "/" + S.repo + "/discussions/new";
-    return base + "?category=" + encodeURIComponent(slug || "general");
+    return "write.html" + (slug ? "?cat=" + encodeURIComponent(slug) : "");
+  }
+
+  /* ---------- 아이콘 ---------- */
+
+  // 각진 선 아이콘. 끝과 모서리를 직각으로 두려고 CSS에서 stroke-linecap: square, stroke-linejoin: miter를 준다.
+  const ICONS = {
+    home: "M3 11 12 3l9 8M5 9v12h5v-6h4v6h5V9",
+    pen: "M15 4l5 5L9 20H4v-5zM12.5 6.5l5 5",
+    menu: "M3 6h18M3 12h18M3 18h18",
+    search: "M4 4h11v11H4zM15 15l6 6",
+    list: "M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2",
+    top: "M5 15l7-7 7 7",
+    up: "M12 3l8 8h-5v10H9V11H4z",
+    trash: "M4 7h16M9 7V3h6v4M6 7l1 14h10l1-14",
+    comment: "M3 4h18v13h-9l-5 4v-4H3z",
+    eye: "M2 12l5-6h10l5 6-5 6H7zM10 10h4v4h-4z",
+    image: "M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15 8h2v2h-2z",
+    crown: "M3 18V7l5 5 4-7 4 7 5-5v11zM3 21h18",
+    lock: "M5 11h14v10H5zM8 11V6h8v5",
+    next: "M9 5l7 7-7 7",
+    close: "M5 5l14 14M19 5 5 19",
+    mail: "M3 5h18v14H3zM3 5l9 8 9-8"
+  };
+  function icon(name) {
+    return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ""}"/></svg>`;
+  }
+
+  /* ---------- 비밀번호 창 ---------- */
+
+  // 수정·삭제 전에 비밀번호를 묻는다. 취소하면 null.
+  function askPassword(title, hint) {
+    return new Promise((resolve) => {
+      const dlg = document.createElement("dialog");
+      dlg.className = "pw-dialog";
+      dlg.innerHTML = `
+        <form method="dialog">
+          <h3>${icon("lock")} ${esc(title)}</h3>
+          <p>${esc(hint || "글을 쓸 때 정한 비밀번호를 입력하세요. 관리자 비밀번호도 됩니다.")}</p>
+          <input type="password" name="pw" required minlength="4" autocomplete="current-password" aria-label="비밀번호">
+          <div class="pw-actions">
+            <button class="btn" type="button" value="cancel">취소</button>
+            <button class="btn primary" type="submit" value="ok">확인</button>
+          </div>
+        </form>`;
+      document.body.appendChild(dlg);
+      const input = dlg.querySelector("input");
+      let result = null;
+      dlg.querySelector('[value="cancel"]').addEventListener("click", () => dlg.close());
+      dlg.querySelector("form").addEventListener("submit", () => { result = input.value; });
+      dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
+      dlg.showModal();
+      input.focus();
+    });
   }
 
   /* ---------- 헤더 ---------- */
@@ -102,14 +142,13 @@
       <div class="utilbar">
         <div class="container utilbar-in">
           <div class="util-left">
-            <a href="index.html" aria-label="홈">⌂ HOME</a>
+            <a href="index.html" aria-label="홈">${icon("home")} HOME</a>
             <span class="util-date">${today}</span>
           </div>
           <ul class="util-right">
-            <li><a href="https://github.com/login" target="_blank" rel="noopener">로그인</a></li>
-            <li><a href="https://github.com/signup" target="_blank" rel="noopener">회원가입</a></li>
-            <li><a href="guide.html#write">글쓰기 안내</a></li>
-            <li><a href="about.html#contact">문의하기</a></li>
+            <li><a href="${newPostUrl()}">${icon("pen")} 글쓰기</a></li>
+            <li><a href="guide.html#write">이용 안내</a></li>
+            <li><a href="about.html#contact">${icon("mail")} 문의하기</a></li>
           </ul>
         </div>
       </div>
@@ -117,24 +156,22 @@
       <div class="brandbar">
         <div class="container brandbar-in">
           <a class="logo" href="index.html">
-            <span class="logo-mark" aria-hidden="true">${esc(S.name.charAt(0))}</span>
+            <span class="logo-mark" aria-hidden="true"><img src="assets/img/king-face.jpg" alt=""></span>
             <span class="logo-text"><strong>${logoName()}</strong><em>${esc(S.tagline)}</em></span>
           </a>
           <form class="topsearch" action="board.html" method="get" role="search">
             <input type="search" name="q" placeholder="게시글 검색" aria-label="검색어">
-            <button type="submit">검색</button>
+            <button type="submit" aria-label="검색">${icon("search")}</button>
           </form>
-          <button class="hamburger" type="button" aria-label="메뉴 열기" aria-expanded="false">
-            <span></span><span></span><span></span>
-          </button>
+          <button class="hamburger" type="button" aria-label="메뉴 열기" aria-expanded="false">${icon("menu")}</button>
         </div>
       </div>
 
       <nav class="gnb" aria-label="주 메뉴">
         <div class="container gnb-in">
-          <button class="allmenu-btn" type="button" aria-expanded="false">☰ 전체메뉴</button>
+          <button class="allmenu-btn" type="button" aria-expanded="false">${icon("menu")} 전체메뉴</button>
           <ul class="gnb-list">${gnb}</ul>
-          <a class="gnb-write" href="${newPostUrl()}" target="_blank" rel="noopener">✎ 글쓰기</a>
+          <a class="gnb-write" href="${newPostUrl()}">${icon("pen")} 글쓰기</a>
         </div>
         <div class="allmenu" hidden>
           <div class="container allmenu-in">${all}</div>
@@ -182,14 +219,14 @@
           <a href="guide.html#rules">운영 원칙</a>
           <a href="guide.html#privacy"><strong>개인정보처리방침</strong></a>
           <a href="about.html#contact">문의하기</a>
-          <a class="to-top" href="#top">▲ TOP</a>
+          <a class="to-top" href="#top">${icon("top")} TOP</a>
         </div>
       </div>
       <div class="footer-info">
         <div class="container footer-info-in">
           <div class="footer-logo">${esc(S.name)}</div>
           <address>
-            운영: ${esc(S.owner)} · 게시판: GitHub Discussions 기반<br>
+            운영: ${esc(S.owner)} · 가입 없이 닉네임과 비밀번호로 참여하는 게시판<br>
             소스: <a href="https://github.com/${S.owner}/${S.repo}" target="_blank" rel="noopener">github.com/${S.owner}/${S.repo}</a>
           </address>
           <p class="copy">© ${new Date().getFullYear()} ${esc(S.name)}. All rights reserved.</p>
@@ -226,8 +263,11 @@
     document.title = title + " | " + S.name;
   }
 
-  window.UI = { esc, fmtDate, isNew, boardName, qs, loadPosts, newPostUrl, renderSubFrame };
+  window.UI = { esc, fmtDate, isNew, boardName, qs, loadPosts, newPostUrl, renderSubFrame, icon, askPassword };
 
   renderHeader();
   renderFooter();
+
+  // HTML에 직접 적은 아이콘 자리(<i data-icon="pen"></i>)를 SVG로 바꾼다.
+  document.querySelectorAll("[data-icon]").forEach((n) => { n.outerHTML = icon(n.dataset.icon); });
 })();

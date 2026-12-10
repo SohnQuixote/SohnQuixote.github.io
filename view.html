@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>게시글 | DuckDol.Wiki</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body id="top">
@@ -23,25 +25,38 @@
       <article id="post"><p class="loading">불러오는 중…</p></article>
 
       <div class="view-actions">
-        <a class="btn" id="list-btn" href="board.html">☰ 목록</a>
-        <div>
-          <a class="btn" id="origin-btn" href="#" target="_blank" rel="noopener" hidden>GitHub에서 보기 · 수정</a>
-          <a class="btn primary" id="write-btn" href="#" target="_blank" rel="noopener">✎ 글쓰기</a>
+        <a class="btn" id="list-btn" href="board.html"><i data-icon="list"></i> 목록</a>
+        <div class="view-actions-right">
+          <button class="btn" type="button" id="edit-btn" hidden><i data-icon="pen"></i> 수정</button>
+          <button class="btn danger" type="button" id="delete-btn" hidden><i data-icon="trash"></i> 삭제</button>
+          <a class="btn primary" id="write-btn" href="write.html"><i data-icon="pen"></i> 글쓰기</a>
         </div>
       </div>
 
       <ul class="view-nav" id="view-nav"></ul>
 
       <section class="comments" id="comments" hidden>
-        <h3>댓글</h3>
-        <div id="giscus"></div>
+        <h3><i data-icon="comment"></i> 댓글 <span id="comment-count">0</span></h3>
+        <ul class="comment-list" id="comment-list"></ul>
+        <form class="comment-form" id="comment-form">
+          <div class="comment-who">
+            <input name="author" maxlength="20" required placeholder="닉네임" aria-label="닉네임" autocomplete="nickname">
+            <input name="password" type="password" minlength="4" required placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="new-password">
+          </div>
+          <textarea name="body" maxlength="2000" required rows="3" placeholder="댓글을 남겨 주세요. 비밀번호로 나중에 지울 수 있습니다." aria-label="댓글 내용"></textarea>
+          <button class="btn primary" type="submit"><i data-icon="comment"></i> 등록</button>
+        </form>
       </section>
     </main>
   </div>
 
   <footer id="site-footer"></footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/view.js"></script>
 </body>

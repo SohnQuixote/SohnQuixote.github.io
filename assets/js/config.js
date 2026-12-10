@@ -1,21 +1,22 @@
 /*
  * 사이트 전체 설정.
- * 메뉴, 게시판 분류, giscus 값을 한곳에 모아 두면 페이지를 늘릴 때 HTML을 고칠 필요가 없다.
+ * 메뉴, 게시판 분류, Supabase 값을 한곳에 모아 두면 페이지를 늘릴 때 HTML을 고칠 필요가 없다.
  * (헤더/푸터/LNB는 layout.js가 이 값을 읽어서 그린다)
  */
 window.SITE = {
   name: "DuckDol.Wiki",
-  tagline: "함께 쓰고 함께 키우는 위키",
+  tagline: "수달 임금이 다스리는 기록의 궁궐",
   owner: "SohnQuixote",
   repo: "SohnQuixote.github.io",
 
-  // 게시판 분류 = GitHub Discussions 카테고리.
-  // slug는 Discussions 카테고리 slug와 같아야 한다 (scripts/fetch-discussions.mjs가 그대로 넣어 준다).
+  // 게시판 분류. slug는 supabase/schema.sql의 posts.category 제약과 같아야 한다.
+  // adminOnly: 관리자 비밀번호로만 글을 쓸 수 있는 분류 (서버의 _check_category와 맞춘다).
   boards: [
-    { slug: "announcements", name: "공지사항", desc: "운영 소식과 안내를 전합니다." },
-    { slug: "general", name: "자유게시판", desc: "자유롭게 이야기를 나눕니다." },
-    { slug: "q-a", name: "질문답변", desc: "궁금한 점을 묻고 답합니다." },
-    { slug: "show-and-tell", name: "자료실", desc: "만든 것, 찾은 것을 공유합니다." }
+    { slug: "notice", name: "공지사항", desc: "어명과 운영 소식을 전합니다.", adminOnly: true },
+    { slug: "event", name: "이벤트", desc: "궁궐에서 벌어지는 사건과 행사입니다.", adminOnly: true },
+    { slug: "free", name: "자유게시판", desc: "자유롭게 이야기를 나눕니다." },
+    { slug: "qna", name: "질문답변", desc: "궁금한 점을 묻고 답합니다." },
+    { slug: "pds", name: "자료실", desc: "만든 것, 찾은 것을 공유합니다." }
   ],
 
   // GNB 메뉴. children이 있으면 드롭다운과 LNB(서브 페이지 왼쪽 메뉴)에 쓰인다.
@@ -32,10 +33,11 @@ window.SITE = {
       label: "커뮤니티", href: "board.html",
       children: [
         { label: "전체글", href: "board.html" },
-        { label: "공지사항", href: "board.html?cat=announcements" },
-        { label: "자유게시판", href: "board.html?cat=general" },
-        { label: "질문답변", href: "board.html?cat=q-a" },
-        { label: "자료실", href: "board.html?cat=show-and-tell" }
+        { label: "공지사항", href: "board.html?cat=notice" },
+        { label: "이벤트", href: "board.html?cat=event" },
+        { label: "자유게시판", href: "board.html?cat=free" },
+        { label: "질문답변", href: "board.html?cat=qna" },
+        { label: "자료실", href: "board.html?cat=pds" }
       ]
     },
     {
@@ -48,12 +50,12 @@ window.SITE = {
     }
   ],
 
-  // giscus(https://giscus.app) 설정값. 레포에 giscus 앱을 설치한 뒤 giscus.app에서 확인할 수 있다.
-  // 비워 두면 글 보기 화면에서 댓글 대신 "GitHub에서 댓글 달기" 링크를 보여 준다.
-  giscus: {
-    repoId: "R_kgDOWG3L0Q",
-    category: "General",
-    categoryId: "DIC_kwDOWG3L0c4DMqE8"
+  // Supabase 프로젝트 값 (대시보드 → Project Settings → API).
+  // anon key는 공개용 키라 여기 적어도 된다. 쓰기 권한은 schema.sql의 함수가 비밀번호로 막는다.
+  // 비워 두면 data/posts.json을 읽는 읽기 전용 모드로 동작한다.
+  supabase: {
+    url: "",
+    anonKey: ""
   },
 
   pageSize: 15

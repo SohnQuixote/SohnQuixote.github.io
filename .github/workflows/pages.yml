@@ -1,25 +1,16 @@
-# 사이트 빌드 + 배포.
-# push뿐 아니라 Discussions 글/댓글 이벤트에도 돌아서 게시판 목록(data/posts.json)을 새로 굽는다.
-name: Build & Deploy
+# 사이트 배포. 게시글은 Supabase에 저장되므로 빌드 단계 없이 정적 파일만 올린다.
+name: Deploy
 
 on:
   push:
     branches: [main]
-  discussion:
-    types: [created, edited, deleted, transferred, category_changed, answered, unanswered]
-  discussion_comment:
-    types: [created, deleted]
-  schedule:
-    - cron: "17 */6 * * *"   # 추천 수처럼 이벤트가 없는 변화도 가끔 반영
   workflow_dispatch:
 
 permissions:
   contents: read
-  discussions: read
   pages: write
   id-token: write
 
-# 글이 연달아 올라오면 앞선 빌드는 취소하고 마지막 것만 배포한다.
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -29,13 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Discussions → data/posts.json
-        run: node scripts/fetch-discussions.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 배포할 파일만 모으기
         run: |
           mkdir _site
