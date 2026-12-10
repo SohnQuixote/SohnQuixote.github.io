@@ -1,6 +1,6 @@
 # DuckDol.Wiki (SohnQuixote.github.io)
 
-GitHub Pages로 운영하는 포털형 사이트. 수달 임금이 다스리는 궁궐 테마(네이비 · 홍색 · 금색, 명조체).
+GitHub Pages로 운영하는 포털형 사이트. 덕돌아가 다스리는 궁궐 테마(네이비 · 홍색 · 금색, 명조체).
 게시판은 **Supabase**를 저장소로 쓰고, **가입·로그인 없이 닉네임 + 비밀번호**로 글과 댓글을 쓰고 고치고 지운다.
 
 ## 구조
@@ -17,7 +17,7 @@ assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업
 assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍/푸터, 각진 SVG 아이콘, 비밀번호 창, 유틸
 assets/js/home.js | board.js | view.js | write.js   페이지별 로직
 assets/css/style.css  디자인 (색은 :root 변수)
-assets/img/           수달 임금 초상(king.jpg, king-face.jpg), 이벤트 포스터
+assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 .github/workflows/pages.yml   push하면 정적 파일만 배포

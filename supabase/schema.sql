@@ -204,12 +204,12 @@ create policy "images anon upload" on storage.objects
 insert into posts (category, title, body, author, pw_hash, thumbnail, created_at, updated_at)
 select * from (values
   ('notice', '과인의 위키를 여노라',
-   E'![수달 임금](assets/img/king.jpg)\n\n어서 오시게. 이곳은 **DuckDol.Wiki**, 수달 임금이 다스리는 기록의 궁궐이다.\n\n- 가입도 로그인도 필요 없다. **닉네임과 비밀번호**만 정하면 누구든 글과 댓글을 남길 수 있다.\n- 글을 고치거나 지울 때는 쓸 때 정한 비밀번호를 넣으면 된다.\n- 서로를 존중하라. 어명이다.',
-   '수달 임금', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), 'assets/img/king.jpg',
+   E'![덕돌아](assets/img/king.jpg)\n\n어서 오시게. 이곳은 **DuckDol.Wiki**, 덕돌아가 다스리는 기록의 궁궐이다.\n\n- 가입도 로그인도 필요 없다. **닉네임과 비밀번호**만 정하면 누구든 글과 댓글을 남길 수 있다.\n- 글을 고치거나 지울 때는 쓸 때 정한 비밀번호를 넣으면 된다.\n- 서로를 존중하라. 어명이다.',
+   '덕돌아', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), 'assets/img/king.jpg',
    now() - interval '1 hour', now() - interval '1 hour'),
   ('event', '[이벤트] 질서의 황혼 ~가려진 옥좌~',
-   E'![질서의 황혼 ~가려진 옥좌~](assets/img/event-twilight.jpg)\n\n## 근정전이 불탄다\n\n붉은 달이 뜬 밤, 수달 임금의 옥좌가 검은 연기 속에 가려졌다.\n관복을 입은 수달과 고양이 신하들은 사방으로 흩어지고, 거대한 발톱이 궁궐 위로 드리운다.\n그 한가운데, 은빛 머리칼의 이방인이 한 권의 책을 쥐고 홀로 서 있다.\n\n> 옥좌를 가린 자는 누구인가. 질서는 다시 서는가, 이대로 저무는가.\n\n## 참여 방법\n\n1. 이 글에 **댓글**로 이야기의 다음 장면, 이방인의 정체, 임금이 분노한 이유를 추리해 남긴다.\n2. 닉네임과 비밀번호만 있으면 된다. 로그인은 필요 없다.\n3. 가장 그럴듯한 추리는 운영자가 공지로 소개한다.\n\n## 일정\n\n- 기간: 추후 공지\n- 발표: 추후 공지\n\n*(일정은 운영자가 관리자 비밀번호로 이 글을 수정해 채운다.)*',
-   '수달 임금', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), 'assets/img/event-twilight.jpg',
+   E'![질서의 황혼 ~가려진 옥좌~](assets/img/event-twilight.jpg)\n\n## 근정전이 불탄다\n\n붉은 달이 뜬 밤, 덕돌아의 옥좌가 검은 연기 속에 가려졌다.\n관복을 입은 수달과 고양이 신하들은 사방으로 흩어지고, 거대한 발톱이 궁궐 위로 드리운다.\n그 한가운데, 은빛 머리칼의 이방인이 한 권의 책을 쥐고 홀로 서 있다.\n\n> 옥좌를 가린 자는 누구인가. 질서는 다시 서는가, 이대로 저무는가.\n\n## 참여 방법\n\n1. 이 글에 **댓글**로 이야기의 다음 장면, 이방인의 정체, 임금이 분노한 이유를 추리해 남긴다.\n2. 닉네임과 비밀번호만 있으면 된다. 로그인은 필요 없다.\n3. 가장 그럴듯한 추리는 운영자가 공지로 소개한다.\n\n## 일정\n\n- 기간: 추후 공지\n- 발표: 추후 공지\n\n*(일정은 운영자가 관리자 비밀번호로 이 글을 수정해 채운다.)*',
+   '덕돌아', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), 'assets/img/event-twilight.jpg',
    now(), now())
 ) as seed(category, title, body, author, pw_hash, thumbnail, created_at, updated_at)
 where not exists (select 1 from posts);

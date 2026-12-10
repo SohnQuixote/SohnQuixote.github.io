@@ -5,7 +5,7 @@
  */
 window.SITE = {
   name: "DuckDol.Wiki",
-  tagline: "수달 임금이 다스리는 기록의 궁궐",
+  tagline: "덕돌아가 다스리는 기록의 궁궐",
   owner: "SohnQuixote",
   repo: "SohnQuixote.github.io",
 
