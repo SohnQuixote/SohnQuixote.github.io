@@ -23,6 +23,7 @@ assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포�
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
+docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 
