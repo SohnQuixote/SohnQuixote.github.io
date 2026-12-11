@@ -1,4 +1,6 @@
-# duckdol.wiki 도메인 연결 계획 (아직 진행 전)
+# duckdol.wiki 도메인 연결 계획 (이후 기획, 보류)
+
+> 상태: 보류. 위키 개선(docs/ROADMAP.md)을 먼저 하고, 그 뒤에 이 절차대로 연결한다.
 
 GitHub Pages는 커스텀 도메인을 공식 지원한다. 사이트 링크가 모두 상대 경로라서 코드 수정은 필요 없다.
 기획안 문서: https://claude.ai/artifact/2uPYHenHvA68dP3987qszC
