@@ -1,6 +1,6 @@
 /*
  * 게시글 보기: view.html?no=글번호
- * 본문(마크다운)은 STORE.render로 정화해서 넣고, 수정·삭제·댓글 삭제는 비밀번호 창을 거친다.
+ * 본문(편집기 HTML 또는 예전 마크다운)은 STORE.render로 정화해서 넣고 WIKI.enhance로 목차를 붙이며, 수정·삭제·댓글 삭제는 비밀번호 창을 거친다.
  */
 (function () {
   const S = window.SITE;
@@ -47,10 +47,14 @@
           <span>${icon("comment")} ${p.comments}</span>
         </div>
       </header>
-      <div class="view-body">${p.body ? ST.render(p.body) : "<p>(내용 없음)</p>"}</div>
+      <div class="view-body" id="view-body">${p.body ? ST.render(p.body) : "<p>(내용 없음)</p>"}</div>
       <div class="upvote-wrap">
         <button class="upvote" type="button" id="upvote">${icon("up")}<span>추천</span><b id="upvote-n">${p.upvotes}</b></button>
       </div>`;
+
+    // 위키처럼 목차·문단 번호·접기를 붙인다.
+    if (p.body && window.WIKI) window.WIKI.enhance(document.getElementById("view-body"));
+    if (location.hash.startsWith("#s-")) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
 
     document.getElementById("list-btn").href = "board.html?cat=" + p.category;
     document.getElementById("write-btn").href = newPostUrl(p.category);

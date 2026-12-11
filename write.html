@@ -7,6 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+  <!-- 본문 글꼴 선택지 (편집기와 글 보기 화면만 불러온다) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&family=Black+Han+Sans&family=Nanum+Pen+Script&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body id="top">
@@ -50,21 +53,84 @@
         <p class="field-hint" id="pw-hint">수정·삭제할 때 이 비밀번호가 필요합니다. 잊으면 되찾을 수 없으니 기억해 두세요.</p>
 
         <div class="editor">
-          <div class="editor-bar" role="toolbar" aria-label="본문 도구">
+          <div class="editor-bar">
             <div class="editor-tabs" role="tablist">
-              <button type="button" role="tab" class="is-active" data-tab="edit" aria-selected="true">작성</button>
+              <button type="button" role="tab" class="is-active" data-tab="edit" aria-selected="true">편집</button>
               <button type="button" role="tab" data-tab="preview" aria-selected="false">미리보기</button>
             </div>
-            <div class="editor-tools">
-              <button type="button" data-md="bold" title="굵게"><b>B</b></button>
-              <button type="button" data-md="h2" title="소제목">H</button>
-              <button type="button" data-md="quote" title="인용">❝</button>
-              <button type="button" data-md="list" title="목록"><i data-icon="list"></i></button>
-              <button type="button" id="img-btn" title="이미지 올리기"><i data-icon="image"></i> 이미지</button>
-              <input type="file" id="img-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-            </div>
+            <span class="editor-tip">마크다운도 됩니다: <code>## </code> <code>**굵게**</code> <code>- </code> <code>&gt; </code> <code>---</code></span>
           </div>
-          <textarea name="body" id="body" rows="18" maxlength="50000" placeholder="내용을 입력하세요. 마크다운(**굵게**, ## 소제목, - 목록)을 쓸 수 있습니다."></textarea>
+          <div class="editor-main" id="editor-main">
+            <div id="editor-toolbar" class="editor-toolbar">
+              <span class="ql-formats">
+                <select class="ql-header">
+                  <option value="1">문단 제목 1</option>
+                  <option value="2">문단 제목 2</option>
+                  <option value="3">문단 제목 3</option>
+                  <option selected>본문</option>
+                </select>
+                <select class="ql-font">
+                  <option selected>기본 글꼴</option>
+                  <option value="gothic">나눔고딕</option>
+                  <option value="sans">본고딕</option>
+                  <option value="myeongjo">나눔명조</option>
+                  <option value="gowun">고운돋움</option>
+                  <option value="dohyeon">도현체</option>
+                  <option value="blackhan">검은고딕</option>
+                  <option value="pen">나눔손글씨 펜</option>
+                  <option value="coding">나눔고딕코딩</option>
+                </select>
+                <select class="ql-size">
+                  <option value="12px">12</option>
+                  <option value="14px">14</option>
+                  <option selected>16 (기본)</option>
+                  <option value="18px">18</option>
+                  <option value="20px">20</option>
+                  <option value="24px">24</option>
+                  <option value="28px">28</option>
+                  <option value="32px">32</option>
+                  <option value="40px">40</option>
+                </select>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-bold" title="굵게 (Ctrl+B)"></button>
+                <button type="button" class="ql-italic" title="기울임 (Ctrl+I)"></button>
+                <button type="button" class="ql-underline" title="밑줄 (Ctrl+U)"></button>
+                <button type="button" class="ql-strike" title="취소선"></button>
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+              </span>
+              <span class="ql-formats">
+                <select class="ql-align"></select>
+                <button type="button" class="ql-list" value="bullet" title="글머리 목록"></button>
+                <button type="button" class="ql-list" value="ordered" title="번호 목록"></button>
+                <button type="button" class="ql-indent" value="-1" title="내어쓰기"></button>
+                <button type="button" class="ql-indent" value="+1" title="들여쓰기"></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-blockquote" title="인용"></button>
+                <button type="button" class="ql-code" title="코드 (글자)"></button>
+                <button type="button" class="ql-code-block" title="코드 블록"></button>
+                <button type="button" class="ql-link" title="링크 (Ctrl+K)"></button>
+                <button type="button" class="ql-image" title="이미지 올리기"></button>
+                <button type="button" class="ql-table" title="표 넣기 (3×3)"></button>
+                <button type="button" class="ql-divider" title="구분선"><svg viewBox="0 0 18 18"><line class="ql-stroke" x1="2" x2="16" y1="9" y2="9"/></svg></button>
+              </span>
+              <span class="ql-formats">
+                <button type="button" class="ql-clean" title="서식 지우기"></button>
+              </span>
+            </div>
+            <div class="editor-tablebar" id="editor-tablebar" hidden>
+              <b>표</b>
+              <button type="button" data-table="row-below">행 추가</button>
+              <button type="button" data-table="col-right">열 추가</button>
+              <button type="button" data-table="row-del">행 삭제</button>
+              <button type="button" data-table="col-del">열 삭제</button>
+              <button type="button" data-table="table-del">표 삭제</button>
+            </div>
+            <div id="editor" class="editor-body"></div>
+          </div>
+          <input type="file" id="img-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
           <div class="view-body editor-preview" id="preview" hidden></div>
         </div>
 
@@ -81,9 +147,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/store.js"></script>
   <script src="assets/js/layout.js"></script>
+  <script src="assets/js/editor.js"></script>
+  <script src="assets/js/wiki.js"></script>
   <script src="assets/js/write.js"></script>
 </body>
 </html>

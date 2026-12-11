@@ -266,8 +266,40 @@ main { min-height: 50vh; }
 .view-body code { font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .view-body :not(pre) > code { background: var(--bg-2); padding: 1px 5px; }
 .view-body blockquote { margin: 1em 0; padding: 12px 18px; border-left: 5px solid var(--red); background: var(--paper); color: var(--ink); font-family: var(--font-head); font-weight: 700; font-size: 17px; }
-.view-body table { border-collapse: collapse; }
-.view-body th, .view-body td { border: 1px solid var(--line); padding: 6px 10px; }
+.view-body table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; }
+.view-body th, .view-body td { border: 1px solid var(--text-3); padding: 6px 10px; vertical-align: top; }
+.view-body th { background: var(--paper); color: var(--ink); }
+.view-body a { color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.view-body a:hover { color: var(--red); }
+.view-body .wiki-toc a, .view-body .wiki-num { text-decoration: none; }
+.view-body p { margin: 0 0 .4em; min-height: 1em; }
+.view-body hr { border: 0; border-top: 2px solid var(--line); margin: 20px 0; }
+.view-body h1 { font-size: 26px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+.view-body h3 { font-size: 19px; }
+.view-body .ql-indent-1 { padding-left: 2em; } .view-body .ql-indent-2 { padding-left: 4em; } .view-body .ql-indent-3 { padding-left: 6em; }
+.view-body .ql-indent-4 { padding-left: 8em; } .view-body .ql-indent-5 { padding-left: 10em; }
+.view-body li[data-list="checked"], .view-body li[data-list="unchecked"] { list-style: none; }
+.view-body li[data-list="checked"]::before { content: "☑ "; } .view-body li[data-list="unchecked"]::before { content: "☐ "; }
+
+/* 위키 문서: 목차 · 문단 번호 · 접기 (wiki.js) */
+.wiki-toc { display: inline-block; min-width: 240px; max-width: 100%; margin: 4px 0 20px; padding: 12px 20px 14px; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--paper); font-size: 14px; line-height: 1.8; }
+.wiki-toc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.wiki-toc-head b { color: var(--ink); font-family: var(--font-head); font-size: 16px; }
+.wiki-toc-toggle { border: 0; background: none; color: var(--text-3); font-size: 12px; padding: 0; }
+.wiki-toc ol { list-style: none; padding: 0; margin: 0; }
+.wiki-toc li.d1 { padding-left: 1.4em; } .wiki-toc li.d2 { padding-left: 2.8em; } .wiki-toc li.d3 { padding-left: 4.2em; }
+.wiki-toc a span { color: var(--red); font-weight: 700; }
+.wiki-toc a:hover { text-decoration: underline; }
+.view-body .wiki-head { display: flex; align-items: baseline; gap: 8px; scroll-margin-top: 16px; }
+.wiki-num { color: var(--red); flex: none; }
+.wiki-num:hover { text-decoration: underline; }
+.wiki-head-text { flex: 1; min-width: 0; }
+.wiki-fold { flex: none; align-self: center; width: 26px; height: 26px; border: 1px solid var(--line); background: #fff; color: var(--text-3); position: relative; }
+.wiki-fold::before { content: ""; position: absolute; left: 8px; top: 7px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.wiki-head.is-folded .wiki-fold::before { transform: rotate(-45deg); left: 6px; top: 8px; }
+.wiki-fold:hover { color: var(--red); border-color: var(--red); }
+.wiki-head.is-folded { opacity: .7; }
+
 .upvote-wrap { display: flex; justify-content: center; padding: 8px 0 28px; border-bottom: 1px solid var(--line); }
 .upvote { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 96px; padding: 12px 18px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 13px; font-weight: 700; box-shadow: var(--shadow); }
 .upvote .ico { font-size: 22px; color: var(--red); }
@@ -313,14 +345,79 @@ main { min-height: 50vh; }
 .field-hint { margin: -6px 0 0; font-size: 12px; color: var(--text-3); }
 .field-hint.is-warn { color: var(--red); font-weight: 700; }
 .editor { border: 2px solid var(--ink); box-shadow: var(--shadow); background: #fff; }
-.editor-bar { display: flex; justify-content: space-between; flex-wrap: wrap; background: var(--ink); }
-.editor-tabs, .editor-tools { display: flex; }
-.editor-bar button { border: 0; background: none; color: #c9cfdc; padding: 9px 14px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.editor-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; background: var(--ink); }
+.editor-tabs { display: flex; }
+.editor-bar button { border: 0; background: none; color: #c9cfdc; padding: 9px 16px; font-size: 14px; }
 .editor-bar button:hover { color: #fff; background: var(--ink-2); }
 .editor-tabs button.is-active { background: #fff; color: var(--ink); font-weight: 800; }
-.editor-tools button { border-left: 1px solid var(--ink-3); }
-.editor textarea { display: block; width: 100%; border: 0; padding: 16px; font: inherit; font-size: 15px; line-height: 1.8; resize: vertical; min-height: 360px; outline: none; }
+.editor-tip { color: #9aa3b8; font-size: 12px; padding: 6px 12px; }
+.editor-tip code { background: var(--ink-2); color: var(--gold-2); padding: 1px 5px; font-size: 11px; white-space: pre; }
 .editor-preview { min-height: 360px; padding: 16px 20px; }
+
+/* Quill 편집기를 사이트 테마에 맞춘다 (quill.snow.css 위에 덮어쓰기) */
+.editor-toolbar.ql-toolbar.ql-snow { border: 0; border-bottom: 2px solid var(--ink); background: var(--paper); padding: 6px 8px; font-family: var(--font); position: sticky; top: 0; z-index: 5; }
+.editor-toolbar.ql-snow .ql-formats { margin: 2px 10px 2px 0; padding-right: 10px; border-right: 1px solid var(--line); }
+.editor-toolbar.ql-snow .ql-formats:last-child { border-right: 0; }
+.editor-toolbar.ql-snow button { width: 30px; height: 28px; }
+.editor-toolbar.ql-snow .ql-picker { height: 28px; font-size: 13px; color: var(--ink); }
+.editor-toolbar.ql-snow .ql-picker-label { border: 1px solid var(--line) !important; background: #fff; }
+.editor-toolbar.ql-snow .ql-picker-label::before { line-height: 24px; }
+.editor-toolbar.ql-snow .ql-picker.ql-header { width: 112px; }
+.editor-toolbar.ql-snow .ql-picker.ql-font { width: 118px; }
+.editor-toolbar.ql-snow .ql-picker.ql-size { width: 86px; }
+.editor-toolbar.ql-snow .ql-picker-options { border: 2px solid var(--ink) !important; box-shadow: var(--shadow) !important; max-height: 320px; overflow-y: auto; }
+.editor-toolbar.ql-snow .ql-picker.ql-size .ql-picker-item::before { font-size: 14px; }
+.editor-toolbar.ql-snow .ql-stroke { stroke: var(--ink); }
+.editor-toolbar.ql-snow .ql-fill { fill: var(--ink); }
+.editor-toolbar.ql-snow button:hover .ql-stroke, .editor-toolbar.ql-snow button.ql-active .ql-stroke { stroke: var(--red); }
+.editor-toolbar.ql-snow button:hover .ql-fill, .editor-toolbar.ql-snow button.ql-active .ql-fill { fill: var(--red); }
+.editor-toolbar.ql-snow button.ql-active { background: var(--gold-soft); }
+/* 글꼴 고르는 목록에 그 글꼴로 이름을 보여 준다 */
+.ql-picker.ql-font .ql-picker-item[data-value="gothic"]::before { font-family: "Nanum Gothic", sans-serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="sans"]::before { font-family: "Noto Sans KR", sans-serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="myeongjo"]::before { font-family: "Nanum Myeongjo", serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="gowun"]::before { font-family: "Gowun Dodum", sans-serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="dohyeon"]::before { font-family: "Do Hyeon", sans-serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="blackhan"]::before { font-family: "Black Han Sans", sans-serif; }
+.ql-picker.ql-font .ql-picker-item[data-value="pen"]::before { font-family: "Nanum Pen Script", cursive; font-size: 18px; }
+.ql-picker.ql-font .ql-picker-item[data-value="coding"]::before { font-family: "Nanum Gothic Coding", monospace; }
+/* 링크 말풍선 한국어로 */
+.editor .ql-snow .ql-tooltip { border: 2px solid var(--ink); box-shadow: var(--shadow); color: var(--ink); z-index: 6; }
+.editor .ql-snow .ql-tooltip::before { content: "링크:"; }
+.editor .ql-snow .ql-tooltip[data-mode=link]::before { content: "링크 주소:"; }
+.editor .ql-snow .ql-tooltip a.ql-action::after { content: "고치기"; }
+.editor .ql-snow .ql-tooltip.ql-editing a.ql-action::after { content: "확인"; }
+.editor .ql-snow .ql-tooltip a.ql-remove::before { content: "지우기"; }
+.editor .ql-snow .ql-tooltip input[type=text] { border: 1px solid var(--ink); }
+.editor .ql-container.ql-snow { border: 0; font-family: var(--font); font-size: 16px; }
+.editor-body .ql-editor { min-height: 420px; padding: 20px 22px; line-height: 1.9; color: var(--text); }
+.editor-body .ql-editor.ql-blank::before { font-style: normal; color: var(--text-3); left: 22px; right: 22px; }
+.editor-body .ql-editor h1, .editor-body .ql-editor h2, .editor-body .ql-editor h3 { color: var(--ink); font-family: var(--font-head); margin: .8em 0 .3em; }
+.editor-body .ql-editor h1 { font-size: 26px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+.editor-body .ql-editor h2 { font-size: 22px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.editor-body .ql-editor h3 { font-size: 19px; }
+.editor-body .ql-editor blockquote { border-left: 5px solid var(--red); background: var(--paper); padding: 8px 16px; margin: 8px 0; }
+.editor-body .ql-editor .ql-code-block-container { background: var(--ink); color: #e8ebf2; border-radius: 0; }
+.editor-body .ql-editor :not(pre) > code { background: var(--bg-2); color: var(--red); border-radius: 0; }
+.editor-body .ql-editor img { max-width: min(100%, 720px); border: 1px solid var(--line); }
+.editor-body .ql-editor hr { border: 0; border-top: 2px solid var(--line); margin: 16px 0; cursor: default; }
+.editor-body .ql-editor td { border: 1px solid var(--text-3); padding: 6px 10px; }
+.editor-tablebar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 6px 10px; background: var(--gold-soft); border-bottom: 1px solid var(--gold); font-size: 13px; }
+.editor-tablebar[hidden] { display: none; }
+.editor-tablebar b { color: var(--ink); margin-right: 6px; }
+.editor-tablebar button { border: 1px solid var(--ink); background: #fff; color: var(--ink); padding: 3px 10px; font-size: 12px; }
+.editor-tablebar button:hover { background: var(--ink); color: #fff; }
+
+/* 편집기에서 고른 글꼴 (편집 화면과 글 보기 화면이 함께 쓴다) */
+.ql-font-gothic { font-family: "Nanum Gothic", sans-serif; }
+.ql-font-sans { font-family: "Noto Sans KR", sans-serif; }
+.ql-font-myeongjo { font-family: "Nanum Myeongjo", serif; }
+.ql-font-gowun { font-family: "Gowun Dodum", sans-serif; }
+.ql-font-dohyeon { font-family: "Do Hyeon", sans-serif; }
+.ql-font-blackhan { font-family: "Black Han Sans", sans-serif; }
+.ql-font-pen { font-family: "Nanum Pen Script", cursive; font-size: 1.25em; }
+.ql-font-coding { font-family: "Nanum Gothic Coding", monospace; }
+
 .write-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
 /* 비밀번호 창 */
@@ -406,8 +503,9 @@ footer { margin-top: 40px; }
   .board-table td.date::before { content: " · "; }
   .board-search { width: 100%; }
   .board-search input { flex: 1; width: auto; min-width: 0; }
-  .editor-bar { flex-direction: column; }
-  .editor-tools { overflow-x: auto; }
+  .editor-tip { display: none; }
+  .editor-toolbar.ql-snow .ql-formats { margin-right: 4px; padding-right: 4px; }
+  .wiki-toc { display: block; }
   .footer-info-in { grid-template-columns: 1fr; }
   .footer-links .container { gap: 14px; overflow-x: auto; white-space: nowrap; }
 }

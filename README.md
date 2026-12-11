@@ -13,13 +13,16 @@ write.html            글쓰기·수정  ?cat=분류  /  ?edit=글번호
 about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
-assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 마크다운 렌더)
+assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
+assets/js/editor.js   글쓰기 편집기 (Quill 2 리치 텍스트 + 마크다운 입력 단축키·붙여넣기)
+assets/js/wiki.js     글 보기를 위키 문서처럼: 목차, 문단 번호(1. 1.1.), 문단 접기, #s-1.2 바로가기
 assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍/푸터, 각진 SVG 아이콘, 비밀번호 창, 유틸
 assets/js/home.js | board.js | view.js | write.js   페이지별 로직
 assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
+supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 
@@ -29,7 +32,11 @@ supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Sup
 - 쓰기: `create_post`, `update_post`, `delete_post`, `create_comment`, `delete_comment` 등 RPC 함수만 부른다.
   테이블은 RLS로 직접 쓰기가 막혀 있고, 함수가 비밀번호(bcrypt)를 확인한다.
 - 글 비밀번호 또는 **관리자 비밀번호**면 수정·삭제할 수 있다. 공지사항·이벤트는 관리자 비밀번호로만 쓴다.
-- 본문은 마크다운이고, 화면에 넣기 전에 DOMPurify로 정화한다.
+- 본문은 편집기(Quill)가 만든 **HTML**로 저장한다. 예전 글은 마크다운이며, 첫 글자가 블록 태그(`<p>`, `<h2>` 등)인지로 둘을 가른다.
+  어느 쪽이든 화면에 넣기 전에 DOMPurify로 정화한다. 예전 마크다운 글을 수정하면 HTML로 바뀌어 저장된다.
+- 편집기: 문단 제목·글꼴(구글 웹폰트 8종, `ql-font-*` 클래스)·크기(px, style)·색·정렬·목록·인용·코드·링크·이미지·표·구분선.
+  마크다운 단축키(`## `, `- `, `> `, `---`+Enter, `**굵게**`, `*기울임*`, `~~취소~~`, `` `코드` ``)와 마크다운 붙여넣기를 받는다.
+- 글 보기는 위키처럼 문단 제목으로 목차·번호를 만들고 문단을 접을 수 있다 (`wiki.js`, 저장된 본문은 건드리지 않음).
 - 이미지는 Storage `images` 버킷(공개, 5MB, PNG/JPG/GIF/WEBP)에 올라간다.
 - Supabase 값이 비어 있으면 `data/posts.json`을 읽는 읽기 전용 모드로 동작한다.
 

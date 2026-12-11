@@ -13,9 +13,21 @@
   const db = enabled ? window.supabase.createClient(conf.url, conf.anonKey) : null;
 
   const IMG_RE = /!\[[^\]]*\]\(\s*([^)\s]+)[^)]*\)/;
+  const HTML_IMG_RE = /<img[^>]+src=["']([^"']+)["']/i;
 
-  // 목록 검색과 요약에 쓰는 평문. 마크다운 기호만 걷어 내는 정도면 충분하다.
+  // 본문은 두 가지다: 편집기(Quill)로 쓴 HTML, 그리고 예전에 쓴 마크다운.
+  // 편집기 HTML은 항상 블록 태그로 시작하므로 첫 글자로 가른다.
+  const HTML_START = /^\s*<(p|h[1-6]|ul|ol|li|blockquote|pre|div|table|hr|img|br|figure)[\s>/]/i;
+  const isHtml = (body) => HTML_START.test(body || "");
+
+  // 목록 검색과 요약에 쓰는 평문. 마크다운 기호나 태그만 걷어 내는 정도면 충분하다.
   function plain(md) {
+    if (isHtml(md)) {
+      // DOMParser 문서는 스크립트를 돌리거나 이미지를 받지 않는다.
+      const html = String(md).replace(/<\/(p|h[1-6]|li|blockquote|pre|tr|td|th|div)>|<br\s*\/?>/gi, " $&");
+      const text = new DOMParser().parseFromString(html, "text/html").body.textContent || "";
+      return text.replace(/\s+/g, " ").trim();
+    }
     return String(md || "")
       .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -28,7 +40,7 @@
 
   function normalize(r) {
     const text = plain(r.body);
-    const m = IMG_RE.exec(r.body || "");
+    const m = IMG_RE.exec(r.body || "") || HTML_IMG_RE.exec(r.body || "");
     return {
       no: Number(r.id),
       title: r.title,
@@ -80,15 +92,29 @@
     return db.from("comments_public").select("*").eq("post_id", no).order("id").then(unwrap);
   }
 
-  // 본문 마크다운 → 정화된 HTML. 누구나 글을 쓰므로 DOMPurify를 반드시 거친다.
-  function render(md) {
-    if (!window.marked || !window.DOMPurify) return "<pre>" + window.UI.esc(md) + "</pre>";
-    return window.DOMPurify.sanitize(window.marked.parse(String(md || ""), { breaks: true }));
+  // 본문(HTML 또는 마크다운) → 정화된 HTML. 누구나 글을 쓰므로 DOMPurify를 반드시 거친다.
+  // opts.markdown: 마크다운 붙여넣기처럼 무조건 마크다운으로 읽어야 할 때.
+  let purifyReady = false;
+  function render(body, opts) {
+    const src = String(body || "");
+    if (!window.DOMPurify || (!window.marked && !isHtml(src))) return "<pre>" + window.UI.esc(src) + "</pre>";
+    if (!purifyReady) {
+      purifyReady = true;
+      // 바깥 링크는 새 탭으로, 그리고 열린 창이 이 페이지를 건드리지 못하게.
+      window.DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+        if (node.tagName === "A" && /^https?:/i.test(node.getAttribute("href") || "")) {
+          node.setAttribute("target", "_blank");
+          node.setAttribute("rel", "noopener noreferrer");
+        }
+      });
+    }
+    const html = isHtml(src) && !(opts && opts.markdown) ? src : window.marked.parse(src, { breaks: true, gfm: true });
+    return window.DOMPurify.sanitize(html, { ADD_ATTR: ["target"] });
   }
 
-  function firstImage(md) {
-    const m = IMG_RE.exec(md || "");
-    return m ? m[1] : "";
+  function firstImage(body) {
+    const m = IMG_RE.exec(body || "") || HTML_IMG_RE.exec(body || "");
+    return m ? m[1].replace(/&amp;/g, "&") : "";
   }
 
   const rpc = (name, args) => (enabled ? db.rpc(name, args).then(unwrap) : readonly());
@@ -127,7 +153,7 @@
   }
 
   window.STORE = {
-    enabled, loadPosts, loadComments, render,
+    enabled, loadPosts, loadComments, render, isHtml,
     createPost, updatePost, verifyPost, deletePost, upvote, view,
     addComment, deleteComment, uploadImage
   };
