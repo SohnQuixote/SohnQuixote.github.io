@@ -58,5 +58,8 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
-  pageSize: 15
+  pageSize: 15,
+
+  // 본문 최대 글자 수 (서식 HTML 포함). supabase/schema.sql의 posts.body 제약과 같아야 한다.
+  bodyMax: 200000
 };

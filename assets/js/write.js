@@ -14,7 +14,6 @@
   function forget(store, key) { try { store.removeItem(key); } catch (e) { /* 무시 */ } }
 
   const form = document.getElementById("write-form");
-  const body = document.getElementById("body");
   const preview = document.getElementById("preview");
   const submitBtn = document.getElementById("submit-btn");
 
@@ -44,6 +43,42 @@
     submitBtn.disabled = true;
   }
 
+  /* ---------- 편집기 ---------- */
+
+  const file = document.getElementById("img-file");
+  let uploading = 0;
+
+  // 이미지는 저장소에 올린 뒤 그 주소로 넣는다. 본문의 첫 이미지가 목록 썸네일이 된다.
+  function insertImage(f, index) {
+    uploading++;
+    ST.uploadImage(f).then((url) => {
+      const q = editor.quill;
+      const at = Math.min(index, q.getLength() - 1);
+      q.insertEmbed(at, "image", url, "user");
+      q.setSelection(at + 1, 0, "silent");
+    }).catch((e) => alert(e.message)).finally(() => { uploading--; });
+  }
+
+  const editor = window.EDITOR && window.EDITOR.create({
+    container: document.getElementById("editor"),
+    toolbar: document.getElementById("editor-toolbar"),
+    tableBar: document.getElementById("editor-tablebar"),
+    placeholder: "내용을 입력하세요. 위 도구로 글꼴·크기·굵게를 바꾸거나, ## 소제목, **굵게**, - 목록 같은 마크다운을 그대로 쳐도 됩니다.",
+    onImage: () => file.click(),
+    onImageFile: insertImage
+  });
+  if (!editor) {
+    document.getElementById("editor").innerHTML = '<p class="error">편집기를 불러오지 못했습니다. 새로고침해 주세요.</p>';
+    submitBtn.disabled = true;
+    return;
+  }
+
+  file.addEventListener("change", () => {
+    const f = file.files[0];
+    file.value = "";
+    if (f) insertImage(f, editor.quill.getSelection(true).index);
+  });
+
   /* ---------- 수정 모드: 기존 글 채우기 ---------- */
 
   if (editNo) {
@@ -58,62 +93,27 @@
       form.category.value = p.category;
       form.title.value = p.title;
       form.author.value = p.author;
-      body.value = p.body;
+      // 예전 마크다운 글은 HTML로 바꿔서 편집기에 넣는다 (저장하면 HTML 글이 된다).
+      editor.setHTML(ST.render(p.body));
       syncHint();
     }).catch((e) => alert("글을 불러오지 못했습니다. (" + e.message + ")"));
   }
 
-  /* ---------- 편집 도구 ---------- */
-
-  // 선택한 글자를 앞뒤로 감싸거나, 줄 앞에 기호를 붙인다.
-  function wrap(before, after, placeholder) {
-    const s = body.selectionStart, e = body.selectionEnd;
-    const sel = body.value.slice(s, e) || placeholder;
-    body.setRangeText(before + sel + after, s, e, "end");
-    body.focus();
-  }
-  function prefixLines(mark) {
-    const s = body.value.lastIndexOf("\n", body.selectionStart - 1) + 1;
-    const e = body.selectionEnd;
-    const lines = body.value.slice(s, e).split("\n").map((l) => mark + l).join("\n");
-    body.setRangeText(lines, s, e, "end");
-    body.focus();
-  }
-  const TOOLS = {
-    bold: () => wrap("**", "**", "굵은 글씨"),
-    h2: () => prefixLines("## "),
-    quote: () => prefixLines("> "),
-    list: () => prefixLines("- ")
-  };
-  document.querySelectorAll("[data-md]").forEach((b) => b.addEventListener("click", () => TOOLS[b.dataset.md]()));
-
-  // 이미지는 올린 뒤 커서 위치에 마크다운으로 넣는다. 본문의 첫 이미지가 목록 썸네일이 된다.
-  const file = document.getElementById("img-file");
-  document.getElementById("img-btn").addEventListener("click", () => file.click());
-  file.addEventListener("change", () => {
-    const f = file.files[0];
-    file.value = "";
-    if (!f) return;
-    const mark = `![업로드 중: ${f.name}]()`;
-    body.setRangeText("\n" + mark + "\n", body.selectionStart, body.selectionEnd, "end");
-    ST.uploadImage(f).then((url) => {
-      body.value = body.value.replace(mark, `![${f.name.replace(/[\[\]]/g, "")}](${url})`);
-    }).catch((e) => {
-      body.value = body.value.replace(mark, "");
-      alert(e.message);
-    });
-  });
-
-  // 작성/미리보기 탭.
+  // 편집/미리보기 탭. 미리보기는 글 보기 화면과 똑같이 위키 목차·문단 번호까지 붙여 보여 준다.
+  const main = document.getElementById("editor-main");
   document.querySelectorAll(".editor-tabs button").forEach((t) => t.addEventListener("click", () => {
     const isPreview = t.dataset.tab === "preview";
     document.querySelectorAll(".editor-tabs button").forEach((x) => {
       x.classList.toggle("is-active", x === t);
       x.setAttribute("aria-selected", String(x === t));
     });
-    if (isPreview) preview.innerHTML = body.value.trim() ? ST.render(body.value) : '<p class="empty">미리 볼 내용이 없습니다.</p>';
+    if (isPreview) {
+      const html = editor.getHTML();
+      preview.innerHTML = html ? ST.render(html) : '<p class="empty">미리 볼 내용이 없습니다.</p>';
+      if (html && window.WIKI) window.WIKI.enhance(preview);
+    }
     preview.hidden = !isPreview;
-    body.hidden = isPreview;
+    main.hidden = isPreview;
   }));
 
   /* ---------- 저장 ---------- */
@@ -125,10 +125,16 @@
       title: form.title.value.trim(),
       author: form.author.value.trim(),
       password: form.password.value,
-      body: body.value
+      body: editor.getHTML()
     };
     if (!f.title || !f.author) return;
-    if (/!\[업로드 중:/.test(f.body)) { alert("이미지를 올리는 중입니다. 잠시 후 다시 눌러 주세요."); return; }
+    if (uploading) { alert("이미지를 올리는 중입니다. 잠시 후 다시 눌러 주세요."); return; }
+    if (/<img[^>]+src=["']data:/i.test(f.body)) { alert("본문에 붙여 넣은 이미지 중 저장소에 올라가지 않은 것이 있습니다. 이미지 버튼으로 다시 올려 주세요."); return; }
+    const max = S.bodyMax || 50000;
+    if (f.body.length > max) {
+      alert(`본문이 너무 깁니다. 서식을 포함해 ${f.body.length.toLocaleString()}자 / 최대 ${max.toLocaleString()}자입니다.`);
+      return;
+    }
 
     submitBtn.disabled = true;
     const job = editNo ? ST.updatePost(editNo, f).then(() => editNo) : ST.createPost(f);
@@ -146,6 +152,6 @@
   let saving = false;
   form.addEventListener("submit", () => { saving = true; });
   addEventListener("beforeunload", (e) => {
-    if (!saving && body.value.trim() && !editNo) { e.preventDefault(); e.returnValue = ""; }
+    if (!saving && !editor.isEmpty() && !editNo) { e.preventDefault(); e.returnValue = ""; }
   });
 })();
