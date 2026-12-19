@@ -74,4 +74,13 @@
   }).catch((e) => {
     document.getElementById("headline").innerHTML = `<p class="error">게시글을 불러오지 못했습니다. (${esc(e.message)})</p>`;
   });
+
+  // 놀이마당: 최근 7일 1등을 보여 준다. 저장소가 없거나 실패하면 기본 문구를 그대로 둔다.
+  if (window.STORE && window.STORE.enabled) {
+    window.STORE.topScores("sangso", 7, 1).then((rows) => {
+      if (!rows.length) return;
+      document.getElementById("home-game-top").innerHTML =
+        `이번 주 1등 <b>${esc(rows[0].nickname)}</b> ${Number(rows[0].score).toLocaleString()}점. 도전해 보세요!`;
+    }).catch(() => {});
+  }
 })();

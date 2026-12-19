@@ -41,6 +41,14 @@ window.SITE = {
       ]
     },
     {
+      label: "놀이마당", href: "games.html",
+      children: [
+        { label: "게임 목록", href: "games.html" },
+        { label: "상소문 받기", href: "game-sangso.html" },
+        { label: "명예의 전당", href: "games.html#hall" }
+      ]
+    },
+    {
       label: "이용안내", href: "guide.html",
       children: [
         { label: "글쓰기 안내", href: "guide.html#write" },
@@ -57,6 +65,15 @@ window.SITE = {
     url: "https://lspgvedrtmvirlogyszw.supabase.co",
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
+
+  // 놀이마당 게임. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
+  games: [
+    {
+      slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
+      desc: "하늘에서 쏟아지는 상소문과 조개를 받아라. 돌멩이는 피하고, 60초 안에 최고 점수!",
+      thumb: "assets/img/pixel/duckdol-portrait.png"
+    }
+  ],
 
   pageSize: 15,
 

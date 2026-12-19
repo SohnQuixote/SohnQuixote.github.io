@@ -11,13 +11,15 @@ board.html            게시판 목록  ?cat=분류&q=검색어&field=title|all|
 view.html             글 보기      ?no=글번호  (본문, 추천, 수정·삭제, 이전/다음글, 댓글)
 write.html            글쓰기·수정  ?cat=분류  /  ?edit=글번호
 about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
+games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
+game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
 assets/js/editor.js   글쓰기 편집기 (Quill 2 리치 텍스트 + 마크다운 입력 단축키·붙여넣기)
 assets/js/wiki.js     글 보기를 위키 문서처럼: 목차, 문단 번호(1. 1.1.), 문단 접기, #s-1.2 바로가기
 assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍/푸터, 각진 SVG 아이콘, 비밀번호 창, 유틸
-assets/js/home.js | board.js | view.js | write.js   페이지별 로직
+assets/js/home.js | board.js | view.js | write.js | games.js   페이지별 로직
 assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
 assets/img/pixel/     덕돌아 도트 (portrait 32×40, sprite 24×30×4프레임)
@@ -25,9 +27,10 @@ tools/pixel/duckdol.py  도트 원본(글자 지도) → PNG 생성 스크립트
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
+supabase/migrate-003-scores.sql      놀이마당 점수판 (scores 테이블, top_scores·submit_score·delete_score 함수)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
-docs/MINIGAME.md      미니게임 아이디어와 놀이마당(점수판) 구성안 (개발 전)
+docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 

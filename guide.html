@@ -30,6 +30,7 @@
         <li>문단 제목을 쓰면 글 보기 화면에서 위키처럼 <b>목차와 문단 번호(1., 1.1.)</b>가 자동으로 붙고, 문단을 접었다 펼 수 있습니다.</li>
         <li><b>이미지</b> 버튼(또는 붙여넣기·끌어다 놓기)으로 5MB까지의 사진을 올릴 수 있습니다. 첫 번째 이미지가 목록의 대표 이미지가 됩니다.</li>
         <li>글은 등록하는 즉시 사이트에 보입니다.</li>
+        <li><b>놀이마당</b>에서 미니게임을 하고, 끝나면 닉네임만 적어 명예의 전당에 기록을 올릴 수 있습니다.</li>
         <li>글 화면의 <b>수정</b>·<b>삭제</b> 버튼을 누르고, 글을 쓸 때 정한 비밀번호를 넣으면 고치거나 지울 수 있습니다.</li>
         <li>댓글도 닉네임과 비밀번호로 남기고, 댓글 옆의 ✕ 버튼과 비밀번호로 지웁니다.</li>
       </ul>
@@ -59,7 +60,7 @@
     function syncLnb() {
       var h = location.hash || "#write";
       var titles = { "#write": "글쓰기 안내", "#rules": "운영 원칙", "#faq": "자주 묻는 질문" };
-      UI.renderSubFrame(2, titles[h] || "이용안내", "guide.html" + (titles[h] ? h : ""));
+      UI.renderSubFrame(3, titles[h] || "이용안내", "guide.html" + (titles[h] ? h : ""));
     }
     syncLnb();
     addEventListener("hashchange", syncLnb);
