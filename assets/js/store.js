@@ -152,9 +152,15 @@
       .then(() => db.storage.from("images").getPublicUrl(path).data.publicUrl);
   }
 
+  // 놀이마당 점수. days가 있으면 최근 며칠 안의 점수만 (닉네임별 최고 점수 순).
+  const topScores = (game, days, limit) => (enabled
+    ? rpc("top_scores", { p_game: game, p_days: days || null, p_limit: limit || 10 })
+    : Promise.resolve([]));
+  const submitScore = (game, nickname, score) => rpc("submit_score", { p_game: game, p_nickname: nickname, p_score: score });
+
   window.STORE = {
     enabled, loadPosts, loadComments, render, isHtml,
     createPost, updatePost, verifyPost, deletePost, upvote, view,
-    addComment, deleteComment, uploadImage
+    addComment, deleteComment, uploadImage, topScores, submitScore
   };
 })();

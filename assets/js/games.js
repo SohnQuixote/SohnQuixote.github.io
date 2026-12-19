@@ -1,0 +1,51 @@
+/*
+ * 놀이마당: 게임 목록 카드 + 게임별 명예의 전당(최근 7일 / 역대, 닉네임별 최고 점수 10위).
+ * 게임 목록은 config.js의 SITE.games에서 읽는다.
+ */
+(function () {
+  const S = window.SITE;
+  const ST = window.STORE;
+  const { esc, fmtDate, renderSubFrame } = window.UI;
+
+  function syncFrame() {
+    const hall = location.hash === "#hall";
+    renderSubFrame(2, hall ? "명예의 전당" : "게임 목록", hall ? "games.html#hall" : "games.html");
+  }
+  syncFrame();
+  addEventListener("hashchange", syncFrame);
+
+  document.getElementById("game-cards").innerHTML = S.games.map((g) => `
+    <li>
+      <a class="game-card" href="${g.href}">
+        <img src="${g.thumb}" alt="" width="64" height="80">
+        <div><strong>${esc(g.name)}</strong><p>${esc(g.desc)}</p><span class="btn primary">하러 가기</span></div>
+      </a>
+    </li>`).join("");
+
+  const boards = document.getElementById("hall-boards");
+  function load(days) {
+    if (!ST.enabled) {
+      boards.innerHTML = `<p class="empty">글 저장소가 연결되면 순위가 보입니다.</p>`;
+      return;
+    }
+    boards.innerHTML = S.games.map((g) => `
+      <div class="hall-board"><h3>${esc(g.name)}</h3><ol class="hall-list" id="hall-${g.slug}"><li class="empty">불러오는 중…</li></ol></div>`).join("");
+    S.games.forEach((g) => {
+      const box = document.getElementById("hall-" + g.slug);
+      ST.topScores(g.slug, days || null, 10).then((rows) => {
+        box.innerHTML = rows.length ? rows.map((r, i) => `
+          <li><b>${i + 1}</b><span>${esc(r.nickname)}</span><em>${Number(r.score).toLocaleString()}</em><time>${fmtDate(r.created_at)}</time></li>`).join("")
+          : `<li class="empty">아직 기록이 없습니다.</li>`;
+      }).catch((e) => { box.innerHTML = `<li class="error">불러오지 못했습니다. (${esc(e.message)})</li>`; });
+    });
+  }
+
+  document.querySelectorAll(".hall-tabs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".hall-tabs button").forEach((x) => {
+      x.classList.toggle("is-active", x === b);
+      x.setAttribute("aria-selected", String(x === b));
+    });
+    load(Number(b.dataset.days) || null);
+  }));
+  load(7);
+})();

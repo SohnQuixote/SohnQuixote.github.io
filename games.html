@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>놀이마당 | DuckDol.Wiki</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2>놀이마당</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <p class="board-desc">덕돌아와 함께하는 작은 게임. 한 판 끝나면 닉네임만 적어 명예의 전당에 올릴 수 있습니다.</p>
+      <ul class="game-cards" id="game-cards"></ul>
+
+      <section class="hall" id="hall">
+        <div class="section-title">
+          <h2>명예의 전당</h2>
+          <div class="hall-tabs" role="tablist">
+            <button type="button" role="tab" class="is-active" data-days="7" aria-selected="true">최근 7일</button>
+            <button type="button" role="tab" data-days="" aria-selected="false">역대</button>
+          </div>
+        </div>
+        <div id="hall-boards"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/games.js"></script>
+</body>
+</html>

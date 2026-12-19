@@ -26,6 +26,8 @@
   const cat = qs("cat");
   form.category.value = S.boards.some((b) => b.slug === cat) ? cat : "free";
   form.author.value = recall(localStorage, "nick") || "";
+  // 다른 화면에서 제목을 채워 보낼 수 있다 (예: 놀이마당 "자유게시판에 자랑하기").
+  if (!editNo && qs("title")) form.title.value = qs("title").slice(0, 100);
 
   // 공지·이벤트를 고르면 관리자 비밀번호가 필요하다는 것을 바로 알려 준다.
   const hint = document.getElementById("pw-hint");
