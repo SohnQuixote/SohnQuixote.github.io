@@ -20,11 +20,14 @@ assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍/푸터, �
 assets/js/home.js | board.js | view.js | write.js   페이지별 로직
 assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
+assets/img/pixel/     덕돌아 도트 (portrait 32×40, sprite 24×30×4프레임)
+tools/pixel/duckdol.py  도트 원본(글자 지도) → PNG 생성 스크립트 (배포되지 않음)
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
+docs/MINIGAME.md      미니게임 아이디어와 놀이마당(점수판) 구성안 (개발 전)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 
