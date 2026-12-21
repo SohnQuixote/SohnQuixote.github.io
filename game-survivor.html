@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>덕돌아 서바이버 | DuckDol.Wiki</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2>덕돌아 서바이버</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <div class="game-wrap is-wide">
+        <div class="game-stage">
+          <div class="game-hud surv-hud" aria-live="off">
+            <span class="surv-hp" title="체력"><i id="hud-hp"></i><b id="hud-hptext">100/100</b></span>
+            <span>Lv <b id="hud-lv">1</b></span>
+            <span>처치 <b id="hud-kills">0</b></span>
+            <span>점수 <b id="hud-score">0</b></span>
+            <span><b id="hud-time">0:00</b> / 5:00</span>
+          </div>
+          <div class="surv-xp" title="경험치"><i id="hud-xp"></i></div>
+          <div class="game-screen">
+            <canvas id="game" tabindex="0" aria-label="덕돌아 서바이버 게임 화면"></canvas>
+            <div class="surv-boss" id="surv-boss" hidden><span id="boss-name"></span><i><b id="boss-hp"></b></i></div>
+            <div class="surv-banner" id="surv-banner" hidden></div>
+            <div class="surv-slots" id="surv-slots"></div>
+            <div class="game-overlay" id="game-overlay" hidden></div>
+          </div>
+          <p class="game-help">조작: 방향키 또는 W·A·S·D, 휴대폰은 화면을 누른 채 끌기 · 멈춤: Esc 또는 P · 레벨업 선택: 1·2·3</p>
+        </div>
+
+        <aside class="aside-box game-hall">
+          <h3>명예의 전당 <small>최근 7일</small></h3>
+          <ol class="hall-list" id="hall-list"><li class="empty">불러오는 중…</li></ol>
+          <a class="more" href="games.html#hall">전체 순위 보기 +</a>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/game-core.js"></script>
+  <script src="assets/js/survivor-art.js"></script>
+  <script src="assets/js/survivor-data.js"></script>
+  <script src="assets/js/game-survivor.js"></script>
+</body>
+</html>

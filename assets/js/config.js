@@ -45,6 +45,7 @@ window.SITE = {
       children: [
         { label: "게임 목록", href: "games.html" },
         { label: "상소문 받기", href: "game-sangso.html" },
+        { label: "덕돌아 서바이버", href: "game-survivor.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -72,6 +73,11 @@ window.SITE = {
       slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
       desc: "하늘에서 쏟아지는 상소문과 조개를 받아라. 돌멩이는 피하고, 60초 안에 최고 점수!",
       thumb: "assets/img/pixel/duckdol-portrait.png"
+    },
+    {
+      slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
+      desc: "몰려오는 승호인 병사를 5분 동안 버텨라. 2분에 조종사, 4분에 토후가 나타난다. (데모 · 1스테이지)",
+      thumb: "assets/img/pixel/survivor-thumb.png"
     }
   ],
 
