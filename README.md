@@ -32,6 +32,7 @@ docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결�
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
 docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
+docs/GAME-SURVIVOR.md   3번 게임 「덕돌아 서바이버」 기획 (서바이버류, 데모 스테이지 1, 개발 전)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 
