@@ -13,6 +13,8 @@ write.html            글쓰기·수정  ?cat=분류  /  ?edit=글번호
 about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
 games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
 game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
+game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바이버류 5분, 가로 384×216)
+                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
@@ -28,9 +30,12 @@ data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 �
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
 supabase/migrate-003-scores.sql      놀이마당 점수판 (scores 테이블, top_scores·submit_score·delete_score 함수)
+supabase/migrate-004-survivor.sql    점수판에 덕돌아 서바이버(survivor, 최대 30000점) 추가 (003 다음에 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
+docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
+docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
 

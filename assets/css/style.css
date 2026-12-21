@@ -441,6 +441,62 @@ footer { margin-top: 40px; }
 .footer-info a:hover { color: var(--gold-2); }
 .copy { margin: 0; color: #6f7890; }
 
+/* 덕돌아 서바이버: 가로 화면 */
+.game-wrap.is-wide { grid-template-columns: minmax(0, 1fr); }
+.game-wrap.is-wide .game-stage { max-width: min(960px, calc((100vh - 70px) * 16 / 9)); }
+.game-wrap.is-wide .game-overlay { overflow-y: auto; justify-content: safe center; }
+.game-wrap.is-wide .game-screen { aspect-ratio: 16 / 9; background: #cdbf9f; }
+.game-wrap.is-wide .game-hall { max-width: 480px; }
+.surv-hud span { white-space: nowrap; }
+.surv-hp { position: relative; flex: 1; max-width: 220px; height: 18px; background: #2a1a1a; border: 1px solid #000; }
+.surv-hp i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#e04a4a, #a81e24); transition: width .15s; }
+.surv-hp b { position: relative; display: block; text-align: center; font-size: 12px !important; line-height: 16px; color: #fff !important; text-shadow: 1px 1px 0 #000; }
+.surv-xp { height: 6px; background: #13203f; border: 2px solid var(--ink); border-top: 0; }
+.surv-xp i { display: block; height: 100%; width: 0; background: var(--gold-2); transition: width .15s; }
+.surv-boss { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(60%, 420px); text-align: center; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.surv-boss[hidden], .surv-banner[hidden] { display: none; }
+.surv-boss i { display: block; height: 8px; margin-top: 3px; background: #2a1a1a; border: 1px solid #000; }
+.surv-boss b { display: block; height: 100%; width: 100%; background: #c4262c; }
+.surv-banner { position: absolute; top: 28%; left: 0; right: 0; padding: 8px; text-align: center; background: rgba(120, 10, 16, .82); color: #fff3c4; font-family: var(--font-head); font-size: clamp(16px, 3.2vw, 30px); font-weight: 900; letter-spacing: .05em; pointer-events: none; border-block: 2px solid #eab842; }
+.surv-slots { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 3px; align-items: center; pointer-events: none; }
+.surv-slots span { position: relative; background: rgba(11, 22, 48, .7); border: 1px solid #000; padding: 2px; line-height: 0; }
+.surv-slots span.is-evo { border-color: var(--gold-2); }
+.surv-slots img { image-rendering: pixelated; }
+.surv-slots b { position: absolute; right: 1px; bottom: 0; font-size: 10px; line-height: 1; color: var(--gold-2); text-shadow: 1px 1px 0 #000; }
+.surv-slots i { width: 6px; }
+.surv-stage { margin: 0; font-size: 13px; color: #c9cfdc; }
+.surv-cards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.surv-card { display: flex; gap: 10px; align-items: center; width: 230px; padding: 10px 12px; text-align: left; font: inherit; color: var(--ink); background: var(--paper, #fbf6ea); border: 2px solid var(--gold); box-shadow: 3px 3px 0 #000; cursor: pointer; position: relative; }
+.surv-card:not([disabled]):hover, .surv-card:focus-visible { transform: translate(-1px, -1px); border-color: var(--red); }
+.surv-card.is-evo { border-color: var(--red); background: #fff3c4; width: 300px; }
+.surv-card img { image-rendering: pixelated; flex: none; background: #0b1630; padding: 4px; }
+.surv-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.surv-card small { font-size: 11px; color: var(--red); font-weight: 700; }
+.surv-card strong { font-size: 16px; font-family: var(--font-head); }
+.surv-card em { font-style: normal; font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.surv-card kbd { position: absolute; top: 4px; right: 6px; font-size: 11px; color: var(--text-3); }
+.surv-clear { position: relative; line-height: 0; }
+.surv-clear img { width: 90px; height: auto; border: 2px solid #000; }
+.surv-clear span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); padding: 2px 10px; border: 4px solid #e0262c; color: #e0262c; font-family: var(--font-head); font-size: 32px; font-weight: 900; line-height: 1.2; letter-spacing: .1em; background: rgba(255, 255, 255, .55); }
+.game-score { margin: 0; font-size: 34px; font-weight: 900; color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1; }
+@media (max-height: 520px), (max-width: 600px) {
+  .game-wrap.is-wide .game-overlay { gap: 6px; padding: 10px; }
+  .game-wrap.is-wide .game-overlay h3 { font-size: 20px; }
+  .game-wrap.is-wide .game-portrait { width: 48px; height: 60px; }
+  .game-wrap.is-wide .game-rules { font-size: 12px; line-height: 1.6; }
+  .surv-cards { flex-wrap: nowrap; width: 100%; }
+  .surv-card { flex: 1 1 0; min-width: 0; width: auto; padding: 6px 8px; gap: 6px; flex-direction: column; align-items: flex-start; }
+  .surv-card.is-evo { width: auto; max-width: 320px; }
+  .surv-card kbd { display: none; }
+  .surv-card img { width: 28px; height: 28px; padding: 2px; }
+  .surv-card strong { font-size: 14px; }
+  .surv-card em { font-size: 11px; }
+  .surv-clear img { width: 48px; }
+  .surv-clear span { font-size: 18px; border-width: 3px; }
+  .game-score { font-size: 24px; }
+}
+.game-score small { font-size: 14px; margin-left: 2px; color: #c9cfdc; }
+
 /* ---------- 반응형 ---------- */
 /* ---------- 놀이마당 ---------- */
 .game-wrap { display: grid; grid-template-columns: minmax(0, 480px) minmax(220px, 1fr); gap: 24px; align-items: start; }
