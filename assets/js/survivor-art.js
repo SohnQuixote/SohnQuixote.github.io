@@ -202,11 +202,13 @@
       KXRRRXK
       .XXXXX.
       K.K.K.K`,
+    // 저격병 총알: 금색 엽전과 헷갈리지 않게 빨간색 + 흰 심
     bullet: `
-      .KK.
-      KYYK
-      KYYK
-      .KK.`,
+      .KKK.
+      KrrrK
+      KrXrK
+      KrrrK
+      .KKK.`,
     // 무기·아이템 아이콘 (10×10, HUD·레벨업 카드용)
     i_club: `
       ........KK

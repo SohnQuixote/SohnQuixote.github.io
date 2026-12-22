@@ -606,7 +606,15 @@
       ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(e.y - img.height + 4 - lift));
     }
 
-    for (const b of ebullets) ctx.drawImage(A.img.bullet, Math.round(b.x - 2), Math.round(b.y - 2));
+    // 적 총알: 빨간 꼬리 + 깜빡이는 빨간 테두리로 엽전(금색)과 구분
+    for (const b of ebullets) {
+      const sp = Math.hypot(b.vx, b.vy) || 1;
+      ctx.strokeStyle = "rgba(224,38,44,.55)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(b.x - (b.vx / sp) * 9, b.y - (b.vy / sp) * 9); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.fillStyle = Math.floor(t * 10) % 2 ? "rgba(255,60,60,.45)" : "rgba(255,60,60,.2)";
+      ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(A.img.bullet, Math.round(b.x - 2), Math.round(b.y - 2));
+    }
     for (const s of shots) {
       const img = A.img[s.type];
       ctx.save();
