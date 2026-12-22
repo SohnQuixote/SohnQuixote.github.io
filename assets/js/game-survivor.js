@@ -10,15 +10,14 @@
   const C = window.GAME_CORE, A = window.SURVIVOR_ART, D = window.SURVIVOR_DATA;
   const { renderSubFrame } = window.UI;
   const GAME = "survivor";
-  const W = 384, H = 216;
+  // 화면 크기: PC·휴대폰 가로는 384×216, 휴대폰을 세로로 들면 216×384 (보이는 넓이는 같다). applyShape()가 바꾼다.
+  let W = 384, H = 216;
   const CELL = 32;
 
   renderSubFrame(2, "덕돌아 서바이버", "game-survivor.html");
 
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
-  canvas.width = W; canvas.height = H;
-  ctx.imageSmoothingEnabled = false;
 
   const $ = (id) => document.getElementById(id);
   const overlay = $("game-overlay"), banner = $("surv-banner"), bossBar = $("surv-boss"), slots = $("surv-slots");
@@ -496,7 +495,8 @@
     state = "levelup";
     pending--;
     offer = choices();
-    showOverlay(`<h3>레벨 ${level - pending}!</h3><p class="game-rules">하나를 고르세요 (숫자 키 1·2·3)</p>
+    offerAt = performance.now();
+    showOverlay(`<h3>레벨 ${level - pending}!</h3><p class="game-rules">하나를 고르세요${C.isTouch() ? "" : " (숫자 키 1·2·3)"}</p>
       <div class="surv-cards">${offer.map(cardHtml).join("")}</div>`);
   }
 
@@ -513,9 +513,12 @@
     renderSlots();
   }
 
-  function take(i) {
+  // 레벨업 창이 뜬 직후 0.35초는 고르지 않는다 (끌던 손가락이 카드를 잘못 누르거나 길게 누르기가 되는 것 방지)
+  let offerAt = 0;
+  function take(i, force) {
     const c = offer[i];
     if (!c) return;
+    if (!force && performance.now() - offerAt < 350) return;
     offer = [];
     apply(c);
     if (pending > 0) levelUp(); else resume();
@@ -843,16 +846,35 @@
   canvas.addEventListener("pointercancel", release);
 
   C.pauseOnBlur(pause);
-  C.setupStage(stage, {
+  const stageOpts = {
     ratio: 16 / 9, orientation: "landscape",
     onPause: () => { if (state === "play") pause(); else if (state === "pause") resume(); }
-  });
+  };
+  C.setupStage(stage, stageOpts);
+
+  // 휴대폰을 세로로 들고 있으면 세로 화면으로 바꾼다 (게임 중에 돌려도 된다).
+  function applyShape() {
+    const portrait = C.isTouch() && innerHeight > innerWidth;
+    const w = portrait ? 216 : 384, h = portrait ? 384 : 216;
+    stage.classList.toggle("is-portrait", portrait);
+    stageOpts.ratio = w / h;
+    stageOpts.orientation = portrait ? null : "landscape";
+    stage.style.setProperty("--game-ratio", w / h);
+    if (w === W && h === H && canvas.width === w) return;
+    W = w; H = h;
+    canvas.width = W; canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+  }
+  applyShape();
+  addEventListener("resize", applyShape);
+  addEventListener("orientationchange", () => setTimeout(applyShape, 200));
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") applyShape(); }, true);
 
   // 테스트·밸런스 확인용 손잡이 (브라우저 콘솔에서 __surv.setTime(235) 같은 식으로 쓴다)
   window.__surv = {
     get state() { return state; }, get t() { return t; }, get P() { return P; }, get enemies() { return enemies; },
     get level() { return level; }, get offer() { return offer; }, get kills() { return kills; }, get owned() { return owned; }, get boss() { return boss; },
-    score: curScore, start, take, end, spawn,
+    score: curScore, start, take: (i) => take(i, true), end, spawn,
     setTime(s) { t = s; nextWave = nextWave.map((n) => Math.min(n, s)); },
     god(on) { god = on !== false; },
     turbo(n) { turbo = Math.max(1, Math.min(20, n | 0)); },

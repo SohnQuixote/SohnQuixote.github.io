@@ -24,6 +24,13 @@ jobs:
         run: |
           mkdir _site
           cp -r *.html assets data _site/
+      - name: 캐시 무효화 (js·css 주소 뒤에 배포 번호 붙이기)
+        # 브라우저(특히 아이폰 사파리)가 예전 js·css를 계속 쓰지 않도록 배포마다 주소를 바꾼다.
+        # 예: assets/js/game-core.js → assets/js/game-core.js?v=1a2b3c4
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i -E "s#(src|href)=\"(assets/[^\"?]+\.(js|css))\"#\1=\"\2?v=${V}\"#g" _site/*.html
+          grep -h -o 'assets/js/game-core.js?v=[0-9a-f]*' _site/game-survivor.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
