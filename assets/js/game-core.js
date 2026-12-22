@@ -4,7 +4,8 @@
  *   - 브라우저 저장(최고 기록, 닉네임)
  *   - 결과 창의 "명예의 전당 등록" 폼과 "자유게시판에 자랑하기" 링크
  *   - 명예의 전당 목록 그리기
- * 지금은 덕돌아 서바이버가 쓰고, 상소문 받기는 예전 방식 그대로 둔다 (다음에 옮길 예정).
+ *   - 휴대폰: 글자 선택 막기, 멈춤 버튼, 전체 화면, 휴대폰에서는 포커스를 잃어도 멈추지 않기
+ * 덕돌아 서바이버는 전부 쓰고, 상소문 받기는 휴대폰 부분(setupStage, pauseOnBlur)만 쓴다.
  *
  * window.GAME_CORE
  */
@@ -121,5 +122,82 @@
     }).catch((e) => { listEl.innerHTML = `<li class="error">순위를 불러오지 못했습니다. (${esc(e.message)})</li>`; });
   }
 
-  window.GAME_CORE = { sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
+
+  /* ---------- 휴대폰에서 쓰기 편하게 ---------- */
+
+  // 터치로 하고 있는지. 손가락 화면이거나 한 번이라도 손가락으로 누르면 true.
+  let touched = matchMedia("(pointer: coarse)").matches;
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") touched = true; }, true);
+  const isTouch = () => touched;
+
+  const ICON_FULL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const ICON_EXIT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"/></svg>';
+
+  // 게임 판(.game-stage)에 붙인다.
+  //   - 글자 선택·길게 누르기 메뉴·끌어 놓기를 막는다 (닉네임 입력칸은 예외)
+  //   - 화면 오른쪽 위에 전체 화면 버튼, 터치 기기에는 멈춤 버튼
+  // opts.ratio: 게임 화면 가로/세로 비율, opts.orientation: 전체 화면일 때 돌려 고정할 방향("landscape"|"portrait"),
+  // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다)
+  function setupStage(stage, opts) {
+    stage.classList.add("game-guard");
+    stage.style.setProperty("--game-ratio", opts.ratio);
+    const notInput = (e) => !(e.target.closest && e.target.closest("input, textarea"));
+    ["contextmenu", "selectstart", "dragstart"].forEach((ev) =>
+      stage.addEventListener(ev, (e) => { if (notInput(e)) e.preventDefault(); }));
+
+    const tools = document.createElement("div");
+    tools.className = "game-tools";
+    tools.innerHTML = `
+      <button type="button" class="game-tool" data-tool="pause" aria-label="잠시 멈춤" title="잠시 멈춤">${ICON_PAUSE}</button>
+      <button type="button" class="game-tool" data-tool="full" aria-label="전체 화면" title="전체 화면">${ICON_FULL}</button>`;
+    stage.querySelector(".game-screen").appendChild(tools);
+    const fullBtn = tools.querySelector('[data-tool="full"]');
+    const syncTouch = () => stage.classList.toggle("is-touch", isTouch());
+    syncTouch();
+    stage.addEventListener("pointerdown", syncTouch);
+
+    const d = document;
+    const nativeEl = () => d.fullscreenElement || d.webkitFullscreenElement;
+    function mark(on, fake) {
+      stage.classList.toggle("is-full", on);
+      stage.classList.toggle("is-fake-full", !!(on && fake));
+      d.documentElement.classList.toggle("game-full-lock", !!(on && fake));
+      fullBtn.innerHTML = on ? ICON_EXIT : ICON_FULL;
+      fullBtn.setAttribute("aria-label", on ? "전체 화면 끝내기" : "전체 화면");
+      fullBtn.title = fullBtn.getAttribute("aria-label");
+    }
+    const onNative = () => mark(nativeEl() === stage, false);
+    d.addEventListener("fullscreenchange", onNative);
+    d.addEventListener("webkitfullscreenchange", onNative);
+
+    function toggleFull() {
+      if (nativeEl()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      if (stage.classList.contains("is-fake-full")) { mark(false); return; }
+      const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      // 아이폰 사파리는 진짜 전체 화면을 지원하지 않아서, 화면을 덮는 방식으로 대신한다.
+      if (!req) { mark(true, true); return; }
+      Promise.resolve(req.call(stage, { navigationUI: "hide" })).then(() => {
+        const so = screen.orientation;
+        if (opts.orientation && so && so.lock) so.lock(opts.orientation).catch(() => { /* 안 되는 기기는 그냥 둔다 */ });
+      }).catch(() => mark(true, true));
+    }
+
+    tools.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tool]");
+      if (!b) return;
+      if (b.dataset.tool === "full") toggleFull();
+      else if (opts.onPause) opts.onPause();
+    });
+    return { toggleFull };
+  }
+
+  // 창이 포커스를 잃으면 멈출지: PC는 멈추고(다른 창을 누른 것), 휴대폰은 멈추지 않는다
+  // (휴대폰은 길게 누르기·알림 등으로도 포커스가 빠지기 때문. 앱 전환은 visibilitychange가 잡는다).
+  function pauseOnBlur(pause) {
+    addEventListener("blur", () => { if (!isTouch()) pause(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  }
+
+  window.GAME_CORE = { isTouch, setupStage, pauseOnBlur, sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
 })();

@@ -741,7 +741,7 @@
     canvas.focus({ preventScroll: true });
     // 휴대폰 가로 화면처럼 세로가 좁으면 점수판까지 한 화면에 들어오게 맞춘다
     const r = stage.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) stage.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (!stage.classList.contains("is-full") && (r.top < 0 || r.bottom > innerHeight)) stage.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   function pause() {
     if (state !== "play") return;
@@ -834,8 +834,11 @@
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
 
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  addEventListener("blur", pause);
+  C.pauseOnBlur(pause);
+  C.setupStage(stage, {
+    ratio: 16 / 9, orientation: "landscape",
+    onPause: () => { if (state === "play") pause(); else if (state === "pause") resume(); }
+  });
 
   // 테스트·밸런스 확인용 손잡이 (브라우저 콘솔에서 __surv.setTime(235) 같은 식으로 쓴다)
   window.__surv = {

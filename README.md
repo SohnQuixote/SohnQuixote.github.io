@@ -14,7 +14,7 @@ about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
 games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
 game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
 game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바이버류 5분, 가로 384×216)
-                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구
+                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
