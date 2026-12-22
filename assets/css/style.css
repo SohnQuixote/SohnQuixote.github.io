@@ -497,8 +497,19 @@ footer { margin-top: 40px; }
 }
 .game-score small { font-size: 14px; margin-left: 2px; color: #c9cfdc; }
 
+/* 덕돌아 서바이버: 휴대폰 세로 화면 (216×384) */
+.game-wrap.is-wide .game-stage.is-portrait { max-width: min(480px, calc((100vh - 70px) * 9 / 16)); }
+.game-wrap.is-wide .game-stage.is-portrait .game-screen { aspect-ratio: 9 / 16; }
+.game-stage.is-portrait .surv-hud { flex-wrap: wrap; row-gap: 4px; }
+.game-stage.is-portrait .surv-hp { flex: 1 0 100%; max-width: none; }
+.game-stage.is-portrait .surv-cards { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: 100%; }
+.game-stage.is-portrait .surv-card { flex: none; width: auto; flex-direction: row; align-items: center; }
+.game-stage.is-portrait .surv-banner { top: 22%; font-size: 18px; }
+.game-stage.is-portrait .surv-boss { width: 70%; top: 48px; }
+
 /* 게임 공통: 휴대폰 조작 (game-core.js setupStage) */
 .game-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.game-guard, .game-guard * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .game-guard input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .game-guard .game-hud, .game-guard .surv-xp { touch-action: none; }
 .game-guard button, .game-guard .btn { touch-action: manipulation; }

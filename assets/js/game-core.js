@@ -148,8 +148,14 @@
     // 아이폰 사파리는 위 CSS·이벤트만으로는 길게 누르기 글자 선택을 다 못 막는다.
     // (1) 게임 화면·점수판에서 손가락을 대는 순간(touchstart) 기본 동작을 막는다. 포인터 이벤트(조작)는 그대로 온다.
     //     버튼·링크·입력칸과 결과 창(스크롤해야 할 수 있음)은 빼야 눌린다.
-    const interactive = (t) => t.closest && t.closest("button, a, input, textarea, select, label, .game-overlay");
-    stage.addEventListener("touchstart", (e) => { if (!interactive(e.target)) e.preventDefault(); }, { passive: false });
+    const interactive = (t) => t.closest && t.closest("button, a, input, textarea, select, label");
+    stage.addEventListener("touchstart", (e) => {
+      if (interactive(e.target)) return;
+      // 결과·레벨업 창은 내용이 넘쳐 스크롤해야 할 때만 기본 동작을 남긴다
+      const ov = e.target.closest && e.target.closest(".game-overlay");
+      if (ov && ov.scrollHeight > ov.clientHeight + 2) return;
+      e.preventDefault();
+    }, { passive: false });
     // (2) 그래도 선택이 생기면 바로 지운다 (닉네임 입력 중은 빼고).
     document.addEventListener("selectionchange", () => {
       const sel = getSelection();
