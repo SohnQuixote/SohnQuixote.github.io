@@ -409,9 +409,14 @@
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
 
-  // 다른 탭으로 가면 멈춘다.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  addEventListener("blur", pause);
+  // 다른 탭으로 가면 멈춘다. PC는 다른 창을 눌러도 멈추고, 휴대폰은 앱을 바꿀 때만 멈춘다.
+  // 글자 선택 막기, 멈춤 버튼, 전체 화면은 game-core.js의 공통 도구를 쓴다.
+  const C = window.GAME_CORE;
+  C.pauseOnBlur(pause);
+  C.setupStage(canvas.closest(".game-stage"), {
+    ratio: 3 / 4, orientation: "portrait",
+    onPause: () => { if (state === "play") pause(); else if (state === "paused") resume(); }
+  });
 
   /* ---------- 명예의 전당 (오른쪽 상자) ---------- */
 

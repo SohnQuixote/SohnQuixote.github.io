@@ -71,3 +71,5 @@
 - 이상한 점수 지우기 (관리자): SQL Editor에서 `select * from scores order by score desc;`로 id를 보고
   `select delete_score(<id>, '관리자 비밀번호');`
 - 새 게임을 더하려면: `scores.game` 제약, `submit_score`의 최대 점수, `config.js`의 `games` 세 곳에 추가.
+
+- [x] 휴대폰 조작 개선 (두 게임 공통, 2026-12-22): 글자 선택 막기, 휴대폰은 앱 전환 때만 멈춤 + 멈춤 버튼, 전체 화면 버튼 → `docs/GAME-SURVIVOR.md` 16장
