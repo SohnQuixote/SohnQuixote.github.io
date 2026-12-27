@@ -55,6 +55,26 @@
   const load = (n) => { const i = new Image(); i.src = `assets/img/pixel/duckman-${n}.png`; return i; };
   const IMG = { map: load("map"), duck: load("duckdol"), bells: load("bells"), items: load("items") };
 
+  /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
+
+  // 같은 간격으로 이어지는 가락
+  const tune = (freqs, gap, d, w, v) => freqs.map((f, i) => ({ f, at: i * gap, d, w, v }));
+  // 방울: 높은 음 몇 개를 겹쳐 쇳소리를 낸다
+  const ring = (at, v) => [2093, 3140, 4400].map((f, i) => ({ f, at, d: 0.45 - i * 0.1, w: "sine", v: v / (i + 1) }));
+  const SFX = {
+    start: tune([392, 523, 659, 587, 784], 0.13, 0.16, "square", 0.07),
+    coinA: [{ f: 520, to: 700, d: 0.055, w: "square", v: 0.045 }],     // 엽전은 두 음을 번갈아 "또각또각"
+    coinB: [{ f: 700, to: 520, d: 0.055, w: "square", v: 0.045 }],
+    bell: [...ring(0, 0.16), ...ring(0.12, 0.13), ...ring(0.24, 0.1)],
+    warn: [{ f: 988, d: 0.06, w: "triangle", v: 0.09 }],               // 겁먹음이 풀리기 직전 똑딱
+    snack: tune([659, 880, 1175], 0.06, 0.1, "triangle", 0.16),
+    catch: [{ f: 330, to: 1320, d: 0.2, w: "square", v: 0.08 }, { f: 1568, at: 0.2, d: 0.14, w: "triangle", v: 0.16 }],
+    caught: [{ f: 620, to: 90, d: 0.75, w: "sawtooth", v: 0.09 }, { f: 110, to: 55, at: 0.75, d: 0.3, w: "triangle", v: 0.22 }],
+    over: tune([392, 330, 262, 196], 0.18, 0.24, "triangle", 0.18),
+    clear: [...tune([523, 659, 784, 1047, 784, 1047], 0.12, 0.18, "square", 0.07), ...ring(0.72, 0.14)]
+  };
+  const sfx = (name) => C.sound.play(SFX[name]);
+
   /* ---------- 길 ---------- */
 
   const wrap = (x) => (x + COLS) % COLS;                 // 양옆 통로는 이어진다
@@ -151,20 +171,20 @@
 
   function eatAt(x, y) {
     if (snack && snack.x === x && snack.y === y) {
-      score += snack.score; float(x, y, "+" + snack.score); snack = null;
+      score += snack.score; sfx("snack"); float(x, y, "+" + snack.score); snack = null;
     }
     const key = y * COLS + x, c = coins.get(key);
     if (!c) return;
     coins.delete(key); eaten++;
     if (c === "o") {
-      score += N.bell; scaredT = N.scaredTime; chain = 0;
+      score += N.bell; scaredT = N.scaredTime; chain = 0; sfx("bell");
       float(x, y, "딸랑!");
       bells.forEach((b) => {
         if (b.mode === "eyes" || b.mode === "enter") return;
         if (b.mode === "out" && !b.scared) turnBack(b);
         b.scared = true;
       });
-    } else score += N.coin;
+    } else { score += N.coin; sfx(eaten % 2 ? "coinA" : "coinB"); }
     const s = N.snacks.find((k) => k.at === eaten);
     if (s) snack = { ...s, x: MAP.snack[0], y: MAP.snack[1], t: N.snackTime };
   }
@@ -243,7 +263,9 @@
     clock += dt; runT += dt;
     // 겁먹은 동안에는 흩어지기·쫓기 시계가 멈춘다
     if (scaredT > 0) {
+      const tick = Math.ceil(scaredT * 3);
       scaredT -= dt;
+      if (scaredT > 0 && scaredT < N.blinkTime && Math.ceil(scaredT * 3) !== tick) sfx("warn");
       if (scaredT <= 0) bells.forEach((b) => { b.scared = false; });
     } else if (phase < N.phases.length && (phaseT -= dt) <= 0) {
       phaseT = N.phases[++phase];
@@ -254,7 +276,7 @@
     moveDuck(dt);
     bells.forEach((b) => moveBell(b, dt));
     updateHud();
-    if (!coins.size) { setScene("clear", N.clear); say("클리어!"); return; }
+    if (!coins.size) { setScene("clear", N.clear); sfx("clear"); say("클리어!"); return; }
 
     const [dx, dy] = pos(duck);
     for (const b of bells) {
@@ -263,13 +285,13 @@
       if (Math.hypot(x - dx, y - dy) > N.hit) continue;
       if (b.scared) {
         const got = N.catch[Math.min(chain++, 3)];
-        score += got; caught++;
+        score += got; caught++; sfx("catch");
         float(x, y, "+" + got);
         b.scared = false; b.mode = "eyes";
         // 칸 사이에서 잡혀도 그대로 다음 칸까지 간 뒤 집으로 방향을 잡는다
         updateHud(); setScene("eat", N.eatPause);
       } else {
-        lives--; snack = null;
+        lives--; snack = null; sfx("caught");
         setScene("dying", N.dying);
       }
       return;
@@ -354,8 +376,8 @@
   }
 
   // 시작하면 미로가 화면 밖으로 잘리지 않게 끌어온다 (게임 위에서는 손가락 스크롤이 막혀 있어서)
-  function play() { overlay.hidden = true; state = "play"; canvas.focus({ preventScroll: true }); canvas.scrollIntoView({ block: "nearest" }); }
-  function start() { newGame(); play(); }
+  function play() { C.sound.unlock(); overlay.hidden = true; state = "play"; canvas.focus({ preventScroll: true }); canvas.scrollIntoView({ block: "nearest" }); }
+  function start() { newGame(); play(); C.sound.unlock().then(() => sfx("start")); }
   function pause() {
     if (state !== "play") return;
     state = "paused";
@@ -366,6 +388,7 @@
   function end(cleared) {
     if (state === "over") return;                        // 보너스가 두 번 더해지지 않게
     state = "over"; say("");
+    if (!cleared) sfx("over");
     const lifeB = cleared ? lives * N.lifeBonus : 0;
     const timeB = cleared ? Math.max(0, N.timeLimit - Math.floor(clock)) * N.timeBonus : 0;
     score += lifeB + timeB;
@@ -404,7 +427,8 @@
     } else if (e.code === "Escape" || e.code === "KeyP") {
       if (state !== "play" && state !== "paused") return;
       togglePause();
-    } else return;
+    } else if (e.code === "KeyM") { if (!e.repeat) tools.toggleSound(); }
+    else return;
     e.preventDefault();
   });
 
@@ -425,13 +449,13 @@
   addEventListener("pointercancel", release);
 
   C.pauseOnBlur(pause);
-  C.setupStage(stage, { ratio: W / H, orientation: "portrait", onPause: togglePause });
+  const tools = C.setupStage(stage, { sound: true, ratio: W / H, orientation: "portrait", onPause: togglePause });
 
   ready();
   C.loadHall(hall, GAME, 7, 10);
   requestAnimationFrame(loop);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__duckman = { step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught }; }, pos,
+  window.__duckman = { SFX, step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught }; }, pos,
     hold() { state = "test"; }, resume() { state = "play"; } };
 })();

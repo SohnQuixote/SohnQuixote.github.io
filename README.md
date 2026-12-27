@@ -14,7 +14,7 @@ about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
 games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
 game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
 game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바이버류 5분, 가로 384×216)
-                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
+                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·효과음·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 404.html

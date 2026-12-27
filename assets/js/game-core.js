@@ -5,6 +5,7 @@
  *   - 결과 창의 "명예의 전당 등록" 폼과 "자유게시판에 자랑하기" 링크
  *   - 명예의 전당 목록 그리기
  *   - 휴대폰: 글자 선택 막기, 멈춤 버튼, 전체 화면, 휴대폰에서는 포커스를 잃어도 멈추지 않기
+ *   - 효과음: 파일 없이 브라우저가 음을 만들어 낸다. 소리 끄기 버튼과 설정 기억 (지금은 덕맨만 씀)
  * 덕돌아 서바이버는 전부 쓰고, 상소문 받기는 휴대폰 부분(setupStage, pauseOnBlur)만 쓴다.
  *
  * window.GAME_CORE
@@ -123,6 +124,41 @@
   }
 
 
+  /* ---------- 효과음 ---------- */
+
+  // 음 하나 = { f: 높이(Hz), to: 끝날 때 높이, at: 시작(초), d: 길이(초), w: 파형, v: 크기(0~1) }.
+  // 소리 하나 = 음 여러 개의 배열. notes를 ctx의 t0 시각부터 out으로 울린다.
+  function renderNotes(ctx, out, notes, t0) {
+    notes.forEach((n) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      const t = t0 + (n.at || 0), end = t + n.d;
+      o.type = n.w || "square";
+      o.frequency.setValueAtTime(n.f, t);
+      if (n.to) o.frequency.exponentialRampToValueAtTime(n.to, end);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(n.v || 0.1, t + 0.005);   // 톡 튀는 잡음이 없게 아주 짧게 키우고
+      g.gain.exponentialRampToValueAtTime(0.0001, end);             // 끝까지 줄인다
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(end + 0.01);
+    });
+  }
+
+  const sound = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ctx = null, muted = recall("mute") === "1";
+    return {
+      get muted() { return muted; },
+      setMuted(v) { muted = v; remember("mute", v ? "1" : "0"); },
+      // 브라우저는 누르기 전에는 소리를 막는다. 시작·계속 버튼을 누를 때마다 부른다 (전화 등으로 끊긴 소리도 되살아난다).
+      unlock() {
+        if (!AC) return Promise.resolve();
+        if (!ctx) ctx = new AC();
+        return ctx.state === "running" ? Promise.resolve() : ctx.resume().catch(() => { /* 소리 없이 진행 */ });
+      },
+      play(notes) { if (!muted && ctx && ctx.state === "running") renderNotes(ctx, ctx.destination, notes, ctx.currentTime); }
+    };
+  })();
+
   /* ---------- 휴대폰에서 쓰기 편하게 ---------- */
 
   // 터치로 하고 있는지. 손가락 화면이거나 한 번이라도 손가락으로 누르면 true.
@@ -134,11 +170,14 @@
   const ICON_EXIT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"/></svg>';
 
+  const ICON_SOUND = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1z" fill="currentColor"/><path d="M10.5 5v6M13.5 3v10" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const ICON_MUTE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1z" fill="currentColor"/><path d="M10 5.5l5 5M15 5.5l-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+
   // 게임 판(.game-stage)에 붙인다.
   //   - 글자 선택·길게 누르기 메뉴·끌어 놓기를 막는다 (닉네임 입력칸은 예외)
   //   - 화면 오른쪽 위에 전체 화면 버튼, 터치 기기에는 멈춤 버튼
   // opts.ratio: 게임 화면 가로/세로 비율, opts.orientation: 전체 화면일 때 돌려 고정할 방향("landscape"|"portrait"),
-  // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다)
+  // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다), opts.sound: true면 소리 끄기 버튼도 단다
   function setupStage(stage, opts) {
     stage.classList.add("game-guard");
     stage.style.setProperty("--game-ratio", opts.ratio);
@@ -168,10 +207,20 @@
     const tools = document.createElement("div");
     tools.className = "game-tools";
     tools.innerHTML = `
+      ${opts.sound ? '<button type="button" class="game-tool" data-tool="sound"></button>' : ""}
       <button type="button" class="game-tool" data-tool="pause" aria-label="잠시 멈춤" title="잠시 멈춤">${ICON_PAUSE}</button>
       <button type="button" class="game-tool" data-tool="full" aria-label="전체 화면" title="전체 화면">${ICON_FULL}</button>`;
     stage.querySelector(".game-screen").appendChild(tools);
     const fullBtn = tools.querySelector('[data-tool="full"]');
+    const soundBtn = tools.querySelector('[data-tool="sound"]');
+    function toggleSound(flip) {
+      if (!soundBtn) return;
+      if (flip) sound.setMuted(!sound.muted);
+      soundBtn.innerHTML = sound.muted ? ICON_MUTE : ICON_SOUND;
+      soundBtn.title = sound.muted ? "소리 켜기" : "소리 끄기";
+      soundBtn.setAttribute("aria-label", soundBtn.title);
+    }
+    toggleSound(false);
     const syncTouch = () => stage.classList.toggle("is-touch", isTouch());
     syncTouch();
     stage.addEventListener("pointerdown", syncTouch);
@@ -206,9 +255,10 @@
       const b = e.target.closest("[data-tool]");
       if (!b) return;
       if (b.dataset.tool === "full") toggleFull();
+      else if (b.dataset.tool === "sound") toggleSound(true);
       else if (opts.onPause) opts.onPause();
     });
-    return { toggleFull };
+    return { toggleFull, toggleSound: () => toggleSound(true) };
   }
 
   // 창이 포커스를 잃으면 멈출지: PC는 멈추고(다른 창을 누른 것), 휴대폰은 멈추지 않는다
@@ -218,5 +268,5 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   }
 
-  window.GAME_CORE = { isTouch, setupStage, pauseOnBlur, sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
+  window.GAME_CORE = { isTouch, setupStage, pauseOnBlur, sound, renderNotes, sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
 })();
