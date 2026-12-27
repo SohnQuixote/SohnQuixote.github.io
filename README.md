@@ -26,6 +26,7 @@ assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
 assets/img/pixel/     덕돌아 도트 (portrait 32×40, sprite 24×30×4프레임)
 tools/pixel/duckdol.py  도트 원본(글자 지도) → PNG 생성 스크립트 (배포되지 않음)
+tools/pixel/maze.py     4번 게임(미로 술래잡기) 도트 원본: 덕돌아·방울이·아이템·맵 → PNG, 미로 검사 포함
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
@@ -35,6 +36,7 @@ docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결�
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
 docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
+docs/GAME-MAZE.md       4번 게임 「방울 대소동」(가제) 팩맨 오마주 기획 (도트 시안 완성, 개발 전)
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
