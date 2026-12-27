@@ -507,6 +507,20 @@ footer { margin-top: 40px; }
 .game-stage.is-portrait .surv-banner { top: 22%; font-size: 18px; }
 .game-stage.is-portrait .surv-boss { width: 70%; top: 48px; }
 
+/* 덕맨: 304×352 화면. 위 32픽셀(남은 목숨 줄)에 도구 버튼이 들어가서 미로를 가리지 않는다 */
+.duckman-stage { max-width: min(480px, calc((100vh - 120px) * 19 / 22)); touch-action: none; }
+.duckman-stage .game-screen { aspect-ratio: 19 / 22; background: #100e1c; }
+.duckman-stage .game-tools { top: 1px; right: 2px; gap: 4px; }
+.duckman-stage .game-tool { width: 30px; height: 30px; }
+.duckman-stage .surv-banner { top: 57%; }
+.duckman-vs { display: flex; align-items: center; gap: 18px; }
+.duckman-vs b { font-size: 26px; color: var(--gold-2); font-family: var(--font-head); }
+.duckman-stage .game-overlay { gap: 8px; padding: 10px; overflow-y: auto; justify-content: safe center; }
+@media (max-width: 480px) {
+  .duckman-stage .game-portrait { width: 64px; height: 80px; }
+  .duckman-stage .game-rules { line-height: 1.6; }
+}
+
 /* 게임 공통: 휴대폰 조작 (game-core.js setupStage) */
 .game-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .game-guard, .game-guard * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

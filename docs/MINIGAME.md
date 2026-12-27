@@ -50,6 +50,8 @@
 - [ ] 2번 게임 「테무산 탱크 격파」 기획 → `docs/GAME-TEMU-TANK.md` (개발 전)
 - [x] 3번 기획 「덕돌아 서바이버」 데모(스테이지 1, 5분, 가로 화면) → `game-survivor.html`, 기획·결정 `docs/GAME-SURVIVOR.md`
   - 명예의 전당에 올리려면 `supabase/migrate-004-survivor.sql` 실행 필요
+- [x] 「덕맨」 데모 (팩맨 오마주, 맵 한 장 = 한 판) → `game-duckman.html`, 기획·숫자 `docs/GAME-DUCKMAN.md`
+  - 명예의 전당에 올리려면 `supabase/migrate-005-duckman.sql` 실행 필요
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)
