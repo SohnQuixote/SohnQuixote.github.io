@@ -46,6 +46,7 @@ window.SITE = {
         { label: "게임 목록", href: "games.html" },
         { label: "상소문 받기", href: "game-sangso.html" },
         { label: "덕돌아 서바이버", href: "game-survivor.html" },
+        { label: "덕맨", href: "game-duckman.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -78,6 +79,11 @@ window.SITE = {
       slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
       desc: "몰려오는 승호인 병사를 5분 동안 버텨라. 2분에 조종사, 4분에 토후가 나타난다. (데모 · 1스테이지)",
       thumb: "assets/img/pixel/survivor-thumb.png"
+    },
+    {
+      slug: "duckman", name: "덕맨", href: "game-duckman.html",
+      desc: "눈 내린 궁궐 미로에서 방울이 넷을 피해 엽전을 모두 모아라. 황금 방울을 울리면 처지가 뒤집힌다! (데모)",
+      thumb: "assets/img/pixel/duckman-thumb.png"
     }
   ],
 

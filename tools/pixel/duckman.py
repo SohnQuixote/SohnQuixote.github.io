@@ -1,19 +1,22 @@
 """
-놀이마당 4번 게임(미로 술래잡기) 도트 원본. 기획 문서: docs/GAME-MAZE.md
+놀이마당 「덕맨」 도트 원본. 기획 문서: docs/GAME-DUCKMAN.md
 
-  python3 tools/pixel/maze.py
-  → assets/img/pixel/maze-duckdol.png  20×20 칸, 가로 4프레임(다묾·반쯤·활짝·반쯤) × 세로 4줄(오른쪽·왼쪽·위·아래)
+  python3 tools/pixel/duckman.py
+  → assets/img/pixel/duckman-duckdol.png  20×20 칸, 가로 4프레임(다묾·반쯤·활짝·반쯤) × 세로 4줄(오른쪽·왼쪽·위·아래)
                                        + 5번째 줄: 잡혔을 때 4프레임
-  → assets/img/pixel/maze-bells.png    20×20 칸. 0~3줄: 홍·솔·금·밤방울 (가로 = 오른쪽·왼쪽·위·아래 × 2걸음 = 8칸)
+  → assets/img/pixel/duckman-bells.png    20×20 칸. 0~3줄: 홍·솔·금·밤방울 (가로 = 오른쪽·왼쪽·위·아래 × 2걸음 = 8칸)
                                        4줄: 겁먹음 2 + 깜빡임 2 + 눈만 돌아가기 4방향
-  → assets/img/pixel/maze-items.png    16×16 칸 × 10 (ITEMS 순서)
-  → assets/img/pixel/maze-map.png      304×320 맵 배경 (먹이 없음)
+  → assets/img/pixel/duckman-items.png    16×16 칸 × 10 (ITEMS 순서)
+  → assets/img/pixel/duckman-map.png      304×320 맵 배경 (먹이 없음)
   → assets/img/pixel/bell-portrait.png 32×40 시작 화면용 상반신 (duckdol-portrait.png와 같은 크기)
-  → docs/maze-sheet.png, docs/maze-mockup.png, docs/maze-mockup.gif  기획 확인용 (배포 안 됨)
+  → assets/img/pixel/duckman-thumb.png 32×40 놀이마당 목록 그림
+  → assets/js/duckman-map.js           게임이 읽는 길 정보 (맵 그림과 어긋나지 않게 여기서 함께 만든다)
+  → docs/duckman-sheet.png, docs/duckman-mockup.png, docs/duckman-mockup.gif  기획 확인용 (배포 안 됨)
 
 맵은 MAZE 글자 지도의 왼쪽 절반만 적고 좌우로 뒤집는다. 실행할 때마다 check_maze()가
 막다른 길·닿지 못하는 길·2×2 빈터가 없는지 검사하므로 마음 놓고 고쳐도 된다.
 """
+import json
 import math
 from collections import deque
 from pathlib import Path
@@ -663,7 +666,7 @@ def mockup_gif(g, bg, duck, rows, scared, items):
         frames.append(grow(scene(g, bg, items, eaten, acts, coins * 10 + 50 * fear), 1).convert("RGB"))
     pal = frames[-1].quantize(128)
     fr = [grow(f.quantize(palette=pal, dither=0), 2) for f in frames]
-    fr[0].save(DOCS / "maze-mockup.gif", save_all=True, append_images=fr[1:], duration=50, loop=0, optimize=True)
+    fr[0].save(DOCS / "duckman-mockup.gif", save_all=True, append_images=fr[1:], duration=50, loop=0, optimize=True)
 
 
 def grid_sheet(rows, size):
@@ -674,22 +677,51 @@ def grid_sheet(rows, size):
     return im
 
 
+def thumb_image(bg, duck, bells, items):
+    im = Image.new("RGBA", (32, 40))
+    im.paste(bg.crop((TILE, 11 * TILE, TILE + 32, 11 * TILE + 40)).resize((32, 40)), (0, 0))
+    ImageDraw.Draw(im).rectangle((0, 6, 31, 33), (29, 30, 52))
+    for y in (0, 34):
+        im.paste(bg.crop((6 * TILE + 8, 13 * TILE + 3, 6 * TILE + 40, 13 * TILE + 9)), (0, y))
+    im.alpha_composite(bells[0]["R"][0], (-4 + 4, 8))
+    im.alpha_composite(duck["R"][2], (12, 15))
+    return im
+
+
+def write_map_js(g):
+    rows = ",\n    ".join(json.dumps(r) for r in g)
+    (ROOT / "assets/js/duckman-map.js").write_text(f"""/*
+ * 덕맨 길 정보. tools/pixel/duckman.py가 맵 그림과 함께 만드는 파일이라 직접 고치지 않는다.
+ * # 담, . 엽전, o 황금 방울, _ 빈 길, - 선물상자 문, = 선물상자 안
+ */
+window.DUCKMAN_MAP = {{
+  rows: [
+    {rows}
+  ],
+  start: {json.dumps(START)},
+  snack: {json.dumps(FRUIT)}
+}};
+""", encoding="utf-8")
+
+
 def main():
     g = maze_grid()
     print("미로 검사 통과:", check_maze(g))
     duck, (rows, scared, blink, eyes), items = duck_frames(), bell_frames(), item_images()
     portrait, bg = sprite(BELL_PORTRAIT, 32), map_image(g)
-    grid_sheet([duck[k] for k in "RLUDX"], CELL).save(OUT / "maze-duckdol.png")
+    grid_sheet([duck[k] for k in "RLUDX"], CELL).save(OUT / "duckman-duckdol.png")
     grid_sheet([[r[d][s] for d in "RLUD" for s in (0, 1)] for r in rows]
-               + [scared + blink + [eyes[d] for d in "RLUD"]], CELL).save(OUT / "maze-bells.png")
-    grid_sheet([list(items.values())], 16).save(OUT / "maze-items.png")
-    bg.save(OUT / "maze-map.png")
+               + [scared + blink + [eyes[d] for d in "RLUD"]], CELL).save(OUT / "duckman-bells.png")
+    grid_sheet([list(items.values())], 16).save(OUT / "duckman-items.png")
+    bg.save(OUT / "duckman-map.png")
+    thumb_image(bg, duck, rows, items).save(OUT / "duckman-thumb.png")
+    write_map_js(g)
     portrait.save(OUT / "bell-portrait.png")
-    grow(sheet_image(duck, rows, scared, blink, eyes, items, portrait), 4).save(DOCS / "maze-sheet.png")
+    grow(sheet_image(duck, rows, scared, blink, eyes, items, portrait), 4).save(DOCS / "duckman-sheet.png")
     eaten = {(x, 14) for x in range(6, 10)}
     acts = [(rows[0]["L"][0], (9.2, 14)), (rows[1]["D"][1], (4, 12.4)), (rows[2]["R"][0], (12, 4)),
             (rows[3]["U"][0], (9, 10)), (items["선물상자"], FRUIT), (duck["L"][2], (5.6, 14))]
-    grow(scene(g, bg, items, eaten, acts, 1240), 3).save(DOCS / "maze-mockup.png")
+    grow(scene(g, bg, items, eaten, acts, 1240), 3).save(DOCS / "duckman-mockup.png")
     mockup_gif(g, bg, duck, rows, scared, items)
 
 
