@@ -31,6 +31,34 @@
   const iconUrl = {};
   const icon = (key) => iconUrl[key] || (iconUrl[key] = A.img[key].toDataURL());
 
+  /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
+
+  // 자주 나는 소리(때리기·처치·엽전·무기)는 작게, 부를 때 gap으로 겹침을 막는다
+  const { tune, ring } = C;
+  const SFX = {
+    start: tune([262, 330, 392, 523], 0.12, 0.16, "square", 0.07),
+    swing: [{ f: 300, to: 130, d: 0.09, w: "triangle", v: 0.07 }],
+    throw: [{ f: 520, to: 860, d: 0.07, w: "triangle", v: 0.05 }],
+    seal: [{ f: 150, to: 45, d: 0.22, w: "triangle", v: 0.2 }],
+    hit: [{ f: 240, to: 170, d: 0.04, w: "square", v: 0.025 }],
+    kill: [{ f: 420, to: 110, d: 0.09, w: "square", v: 0.04 }],
+    coin: [{ f: 880, to: 1175, d: 0.05, w: "square", v: 0.035 }],
+    hurt: [{ f: 210, to: 80, d: 0.18, w: "sawtooth", v: 0.13 }],
+    heal: tune([523, 659, 880], 0.07, 0.12, "triangle", 0.16),
+    magnet: [{ f: 260, to: 1300, d: 0.3, w: "triangle", v: 0.14 }],
+    stamp: ring(0, 0.16),
+    level: tune([523, 659, 784, 1047], 0.07, 0.14, "square", 0.07),
+    pick: [{ f: 660, to: 990, d: 0.09, w: "triangle", v: 0.14 }],
+    chest: tune([392, 523, 659, 784], 0.08, 0.14, "triangle", 0.16),
+    evolve: [...tune([523, 659, 784, 1047, 1319], 0.09, 0.18, "square", 0.07), ...ring(0.45, 0.16)],
+    boss: tune([196, 185, 196, 185], 0.2, 0.18, "sawtooth", 0.1),
+    shout: [{ f: 160, to: 300, d: 0.3, w: "sawtooth", v: 0.1 }],
+    dive: [{ f: 900, to: 260, d: 0.45, w: "triangle", v: 0.12 }],
+    over: tune([392, 330, 262, 196], 0.18, 0.24, "triangle", 0.18),
+    clear: [...tune([523, 659, 784, 1047, 784, 1047], 0.12, 0.18, "square", 0.07), ...ring(0.72, 0.14)]
+  };
+  const sfx = C.sfx(SFX);
+
   /* ---------- 상태 ---------- */
 
   let state = "ready";       // ready | play | pause | levelup | over
@@ -122,6 +150,7 @@
   function hurt(e, dmg, kx, ky) {
     if (e.hp <= 0) return;
     e.hp -= dmg;
+    sfx("hit", { gap: 0.09 });
     e.flash = 0.08;
     if (!e.def.boss && (kx || ky)) { e.x += kx; e.y += ky; }
     if (floats.length < 50) floats.push({ x: e.x, y: e.y - e.r - 4, text: String(Math.round(dmg)), color: "#fff", t: 0 });
@@ -130,11 +159,12 @@
 
   function kill(e) {
     kills++;
+    sfx("kill", { gap: 0.08 });
     dropCoin(e.x, e.y, e.def.xp);
     if (e.def.boss) {
       pickups.push({ type: "chest", x: e.x, y: e.y });
       if (e === boss) { boss = null; bossBar.hidden = true; }
-      if (e.kind === "emir") { cleared = true; clearTime = t; showBanner("승호인 토후 격파!", 2); setTimeout(() => end(), 1200); }
+      if (e.kind === "emir") { cleared = true; clearTime = t; showBanner("승호인 토후 격파!", 2); sfx("clear"); setTimeout(() => end(), 1200); }
       return;
     }
     const r = Math.random();
@@ -162,6 +192,7 @@
     const s = stats();
     dmg = Math.max(1, dmg - s.armor);
     P.hp -= dmg;
+    if (P.hp > 0) sfx("hurt");
     P.inv = D.PLAYER.iframe;
     floats.push({ x: P.x, y: P.y - 30, text: "-" + dmg, color: "#ff6b6b", t: 0 });
     if (P.hp <= 0) { P.hp = 0; end(); }
@@ -171,6 +202,7 @@
 
   function fire(id, st, s) {
     const area = s.area;
+    if (id !== "seal") sfx(id === "club" ? "swing" : "throw", { gap: 0.12 });   // 옥새는 찍히는 순간에 낸다
     if (id === "club") {
       const range = st.range * area;
       // 가장 가까운 적 쪽으로 휘두른다 (도망치는 중에도 등 뒤 적을 칠 수 있게). 근처에 없으면 바라보는 쪽.
@@ -302,16 +334,16 @@
     P.inv = Math.max(0, P.inv - dt);
 
     // 시간표: 보스, 광폭화, 몹 등장
-    if (!flags.mid && t >= D.STAGE.midBossAt) { flags.mid = true; spawnBoss("pilot"); showBanner("승호인 조종사 출격!", 2.5); }
+    if (!flags.mid && t >= D.STAGE.midBossAt) { flags.mid = true; spawnBoss("pilot"); showBanner("승호인 조종사 출격!", 2.5); sfx("boss"); }
     if (!flags.boss && t >= D.STAGE.bossAt) {
       flags.boss = true;
       if (boss) { boss.hp = 0; kill(boss); }
       spawnBoss("emir");
-      showBanner("덕돌침략자들을 소멸하라!", 3);
+      showBanner("덕돌침략자들을 소멸하라!", 3); sfx("boss");
     }
     if (!flags.enraged && t >= D.STAGE.enrageAt && boss && boss.kind === "emir") {
       flags.enraged = true; boss.speed *= 1.6;
-      showBanner("토후가 분노했다!", 2.5);
+      showBanner("토후가 분노했다!", 2.5); sfx("boss");
     }
     D.WAVES.forEach((w, i) => {
       if (t < w[0] || t >= w[1] || t < nextWave[i]) return;
@@ -348,7 +380,7 @@
       if (e.kind === "pilot") {
         e.modeT -= dt;
         if (e.mode === "chase" && e.modeT <= 0) { e.mode = "aim"; e.modeT = 1.0; e.tx = P.x; e.ty = P.y; }
-        else if (e.mode === "aim") { sp = 0; if (e.modeT <= 0) { e.mode = "dive"; e.modeT = 2; } }
+        else if (e.mode === "aim") { sp = 0; if (e.modeT <= 0) { e.mode = "dive"; e.modeT = 2; sfx("dive"); } }
         if (e.mode === "dive") {
           const tx = e.tx - e.x, ty = e.ty - e.y, td = Math.hypot(tx, ty);
           if (td < 6 || e.modeT <= 0) { e.mode = "chase"; e.modeT = 4.5; effects.push({ type: "dust", x: e.x, y: e.y, t: 0, life: 0.3 }); }
@@ -359,7 +391,7 @@
         if (e.shout <= 0) {
           e.shout = flags.enraged ? 3.5 : 6;
           effects.push({ type: "ring", x: e.x, y: e.y, r: 4, max: 140, speed: 120, dmg: 16, hit: false, t: 0, life: 99 });
-          showBanner("소멸하라!", 1.2);
+          showBanner("소멸하라!", 1.2); sfx("shout");
         }
         if (!flags.summoned && e.hp < e.maxHp / 2) {
           flags.summoned = true;
@@ -410,6 +442,7 @@
       f.t += dt;
       if (f.type === "seal" && !f.done && f.t >= f.delay) {
         f.done = true;
+        sfx("seal", { gap: 0.1 });
         near(f.x, f.y, f.radius + 20, (e) => { if (Math.hypot(e.x - f.x, e.y - f.y) < f.radius + e.r) hurt(e, f.dmg, 0, 0); });
       } else if (f.type === "ring") {
         f.r += f.speed * dt;
@@ -436,15 +469,18 @@
   function collect(p, s) {
     if (p.type === "coin") {
       xp += p.v;
+      sfx("coin", { gap: 0.05, rate: p.v >= 25 ? 1.5 : p.v >= 5 ? 1.2 : 1 });   // 비싼 엽전일수록 높은 소리
       let need = D.xpNeed(level);
       while (xp >= need) { xp -= need; level++; pending++; need = D.xpNeed(level); }
     } else if (p.type === "yakgwa") {
       P.hp = Math.min(s.maxHp, P.hp + D.HEAL);
       floats.push({ x: P.x, y: P.y - 30, text: "+" + D.HEAL, color: "#7ec850", t: 0 });
+      sfx("heal");
     } else if (p.type === "magnet") {
+      sfx("magnet");
       for (const c of pickups) if (c.type === "coin") c.pull = true;
     } else if (p.type === "stamp") {
-      stamps++;
+      stamps++; sfx("stamp");
       floats.push({ x: P.x, y: P.y - 30, text: "승호우표 +100", color: "#eab842", t: 0 });
     } else if (p.type === "chest") {
       openChest();
@@ -493,7 +529,7 @@
   let offer = [];
   function levelUp() {
     state = "levelup";
-    pending--;
+    pending--; sfx("level");
     offer = choices();
     offerAt = performance.now();
     showOverlay(`<h3>레벨 ${level - pending}!</h3><p class="game-rules">하나를 고르세요${C.isTouch() ? "" : " (숫자 키 1·2·3)"}</p>
@@ -520,7 +556,7 @@
     if (!c) return;
     if (!force && performance.now() - offerAt < 350) return;
     offer = [];
-    apply(c);
+    apply(c); sfx("pick");
     if (pending > 0) levelUp(); else resume();
   }
 
@@ -531,6 +567,7 @@
       const w = owned.weapons[id], def = D.WEAPONS[id];
       return def.evo && !w.evo && w.lv >= D.LIMITS.maxLevel && owned.passives[def.evo.need];
     });
+    sfx(evo ? "evolve" : "chest");
     if (evo) {
       const def = D.WEAPONS[evo];
       owned.weapons[evo].evo = true;
@@ -747,6 +784,7 @@
 
   function start() {
     reset();
+    C.sound.unlock().then(() => sfx("start"));
     state = "play";
     overlay.hidden = true;
     canvas.focus({ preventScroll: true });
@@ -763,6 +801,7 @@
       <button class="btn" type="button" data-act="quit">그만하기</button></div>`);
   }
   function resume() {
+    C.sound.unlock();
     state = "play";
     overlay.hidden = true;
     lastTs = performance.now();
@@ -772,6 +811,7 @@
   function end() {
     if (state === "over") return;
     state = "over";
+    if (!cleared) sfx("over");
     keys.clear(); joy = null;
     banner.hidden = true; bossBar.hidden = true;
     const score = curScore();
@@ -847,7 +887,7 @@
 
   C.pauseOnBlur(pause);
   const stageOpts = {
-    ratio: 16 / 9, orientation: "landscape",
+    sound: true, ratio: 16 / 9, orientation: "landscape",
     onPause: () => { if (state === "play") pause(); else if (state === "pause") resume(); }
   };
   C.setupStage(stage, stageOpts);

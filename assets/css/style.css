@@ -454,6 +454,8 @@ footer { margin-top: 40px; }
 .surv-xp { height: 6px; background: #13203f; border: 2px solid var(--ink); border-top: 0; }
 .surv-xp i { display: block; height: 100%; width: 0; background: var(--gold-2); transition: width .15s; }
 .surv-boss { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(60%, 420px); text-align: center; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+/* 낮은 가로 화면(휴대폰)에서는 오른쪽 위 버튼 3개를 피해 왼쪽으로 붙인다 */
+@media (max-height: 480px) { .surv-boss { left: 8px; transform: none; width: calc(100% - 150px); } }
 .surv-boss[hidden], .surv-banner[hidden] { display: none; }
 .surv-boss i { display: block; height: 8px; margin-top: 3px; background: #2a1a1a; border: 1px solid #000; }
 .surv-boss b { display: block; height: 100%; width: 100%; background: #c4262c; }
@@ -517,8 +519,8 @@ footer { margin-top: 40px; }
 .duckman-vs b { font-size: 26px; color: var(--gold-2); font-family: var(--font-head); }
 .duckman-stage .game-overlay { gap: 8px; padding: 10px; overflow-y: auto; justify-content: safe center; }
 @media (max-width: 480px) {
-  .duckman-stage .game-portrait { width: 64px; height: 80px; }
-  .duckman-stage .game-rules { line-height: 1.6; }
+  .duckman-stage .game-portrait { width: 48px; height: 60px; }
+  .duckman-stage .game-rules { font-size: 12px; line-height: 1.6; }
 }
 
 /* 게임 공통: 휴대폰 조작 (game-core.js setupStage) */

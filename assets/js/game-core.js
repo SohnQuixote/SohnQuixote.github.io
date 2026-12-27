@@ -5,8 +5,8 @@
  *   - 결과 창의 "명예의 전당 등록" 폼과 "자유게시판에 자랑하기" 링크
  *   - 명예의 전당 목록 그리기
  *   - 휴대폰: 글자 선택 막기, 멈춤 버튼, 전체 화면, 휴대폰에서는 포커스를 잃어도 멈추지 않기
- *   - 효과음: 파일 없이 브라우저가 음을 만들어 낸다. 소리 끄기 버튼과 설정 기억 (지금은 덕맨만 씀)
- * 덕돌아 서바이버는 전부 쓰고, 상소문 받기는 휴대폰 부분(setupStage, pauseOnBlur)만 쓴다.
+ *   - 효과음: 파일 없이 브라우저가 음을 만들어 낸다. 소리 끄기 버튼과 설정 기억 (세 게임 모두 씀)
+ * 덕돌아 서바이버는 전부 쓰고, 상소문 받기는 휴대폰 부분(setupStage, pauseOnBlur)과 효과음만 쓴다.
  *
  * window.GAME_CORE
  */
@@ -155,9 +155,29 @@
         if (!ctx) ctx = new AC();
         return ctx.state === "running" ? Promise.resolve() : ctx.resume().catch(() => { /* 소리 없이 진행 */ });
       },
+      get now() { return ctx ? ctx.currentTime : 0; },
       play(notes) { if (!muted && ctx && ctx.state === "running") renderNotes(ctx, ctx.destination, notes, ctx.currentTime); }
     };
   })();
+
+  // 같은 간격으로 이어지는 가락
+  const tune = (freqs, gap, d, w, v) => freqs.map((f, i) => ({ f, at: i * gap, d, w, v }));
+  // 방울 소리: 높은 음 몇 개를 겹쳐 쇳소리를 낸다
+  const ring = (at, v) => [2093, 3140, 4400].map((f, i) => ({ f, at, d: 0.45 - i * 0.1, w: "sine", v: v / (i + 1) }));
+
+  // 소리 표 { 이름: 음 배열 }를 받아 sfx(이름, { gap, rate })를 돌려준다.
+  // gap: 같은 소리를 다시 낼 때까지 최소 간격(초). 적 수십 마리가 한꺼번에 맞아도 시끄럽지 않게. rate: 음 높이 배수
+  function sfx(table) {
+    const lastAt = {};
+    return (name, opt) => {
+      const { gap = 0, rate = 1 } = opt || {};
+      const now = sound.now;
+      if (gap && lastAt[name] != null && now - lastAt[name] < gap) return;
+      lastAt[name] = now;
+      if (window.__sfxLog) window.__sfxLog.push(name);             // 테스트용 기록 (평소에는 없음)
+      sound.play(rate === 1 ? table[name] : table[name].map((n) => ({ ...n, f: n.f * rate, to: n.to && n.to * rate })));
+    };
+  }
 
   /* ---------- 휴대폰에서 쓰기 편하게 ---------- */
 
@@ -177,7 +197,7 @@
   //   - 글자 선택·길게 누르기 메뉴·끌어 놓기를 막는다 (닉네임 입력칸은 예외)
   //   - 화면 오른쪽 위에 전체 화면 버튼, 터치 기기에는 멈춤 버튼
   // opts.ratio: 게임 화면 가로/세로 비율, opts.orientation: 전체 화면일 때 돌려 고정할 방향("landscape"|"portrait"),
-  // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다), opts.sound: true면 소리 끄기 버튼도 단다
+  // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다), opts.sound: true면 소리 끄기 버튼과 M 키를 단다
   function setupStage(stage, opts) {
     stage.classList.add("game-guard");
     stage.style.setProperty("--game-ratio", opts.ratio);
@@ -221,6 +241,10 @@
       soundBtn.setAttribute("aria-label", soundBtn.title);
     }
     toggleSound(false);
+    addEventListener("keydown", (e) => {
+      if (e.code !== "KeyM" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !notInput(e)) return;
+      toggleSound(true);
+    });
     const syncTouch = () => stage.classList.toggle("is-touch", isTouch());
     syncTouch();
     stage.addEventListener("pointerdown", syncTouch);
@@ -258,7 +282,7 @@
       else if (b.dataset.tool === "sound") toggleSound(true);
       else if (opts.onPause) opts.onPause();
     });
-    return { toggleFull, toggleSound: () => toggleSound(true) };
+    return { toggleFull };
   }
 
   // 창이 포커스를 잃으면 멈출지: PC는 멈추고(다른 창을 누른 것), 휴대폰은 멈추지 않는다
@@ -268,5 +292,5 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   }
 
-  window.GAME_CORE = { isTouch, setupStage, pauseOnBlur, sound, renderNotes, sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
+  window.GAME_CORE = { isTouch, setupStage, pauseOnBlur, sound, renderNotes, tune, ring, sfx, sprite, canvas, px, flip, silhouette, recall, remember, bragUrl, submitHtml, bindSubmit, loadHall };
 })();

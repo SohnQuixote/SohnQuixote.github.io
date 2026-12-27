@@ -81,6 +81,23 @@
     .KdddddddK
     ..KKKKKKK.`);
 
+  /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
+
+  const { tune, ring } = window.GAME_CORE;
+  const SFX = {
+    start: tune([523, 659, 784], 0.12, 0.16, "square", 0.07),
+    scroll: [{ f: 600, to: 840, d: 0.08, w: "square", v: 0.055 }],
+    shell: tune([880, 1175], 0.05, 0.1, "triangle", 0.15),
+    gold: [...tune([1047, 1319, 1568], 0.06, 0.12, "triangle", 0.14), ...ring(0.18, 0.12)],
+    rock: [{ f: 190, to: 60, d: 0.28, w: "sawtooth", v: 0.14 }, { f: 95, to: 45, d: 0.3, w: "triangle", v: 0.2 }],
+    mult: tune([784, 988, 1319], 0.06, 0.12, "square", 0.07),        // 배수가 오를 때
+    miss: [{ f: 330, to: 220, d: 0.16, w: "triangle", v: 0.12 }],     // 배수가 붙은 연속이 끊길 때
+    tick: [{ f: 988, d: 0.06, w: "triangle", v: 0.12 }],              // 마지막 5초
+    over: tune([392, 330, 262, 196], 0.18, 0.24, "triangle", 0.18),
+    finish: tune([523, 659, 784, 1047], 0.12, 0.2, "square", 0.07)
+  };
+  const sfx = window.GAME_CORE.sfx(SFX);
+
   const KINDS = {
     scroll: { img: SCROLL, value: 10, good: true },
     shell: { img: SHELL, value: 30, good: true },
@@ -178,7 +195,10 @@
   function addFloat(x, y, text, color) { floats.push({ x, y, text, color, t: 0 }); }
 
   function step(dt) {
+    const secs = Math.ceil(ROUND - elapsed);
     elapsed += dt;
+    const left5 = Math.ceil(ROUND - elapsed);
+    if (left5 !== secs && left5 >= 1 && left5 <= 5) sfx("tick");
 
     // 이동: 키보드 또는 손가락/마우스가 있는 곳을 따라간다.
     const SPEED = 150;
@@ -218,17 +238,20 @@
         const k = KINDS[it.kind];
         if (k.good) {
           combo++; caught++;
+          if (combo === 10 || combo === 20) sfx("mult");
+          else sfx(it.kind, { rate: it.kind === "scroll" ? 1 + Math.min(combo, 20) / 50 : 1 });
           bestCombo = Math.max(bestCombo, combo);
           const got = k.value * mult();
           score += got;
           addFloat(cx, top - 4, "+" + got, it.kind === "gold" ? "#f6d77a" : "#ffffff");
         } else if (invuln <= 0) {
-          lives--; combo = 0; invuln = 1.2; shake = 0.3;
+          sfx("rock"); lives--; combo = 0; invuln = 1.2; shake = 0.3;
           addFloat(cx, top - 4, "아야!", "#ff8a8a");
           if (lives <= 0) return end();
         }
       } else if (bottom >= GROUND + 2) {
         it.dead = true;
+        if (KINDS[it.kind].good && combo >= 10) sfx("miss");
         if (KINDS[it.kind].good) combo = 0; // 놓치면 연속 끊김
         for (let i = 0; i < 4; i++) dust.push({ x: cx, y: GROUND, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, t: 0 });
       }
@@ -304,6 +327,7 @@
     overlay.hidden = true;
     state = "play";
     canvas.focus();
+    window.GAME_CORE.sound.unlock().then(() => sfx("start"));
   }
 
   function pause() {
@@ -313,6 +337,7 @@
   }
 
   function resume() {
+    window.GAME_CORE.sound.unlock();
     overlay.hidden = true;
     state = "play";
     canvas.focus();
@@ -321,6 +346,7 @@
   function end() {
     if (state === "over") return;
     state = "over";
+    sfx(lives <= 0 ? "over" : "finish");
     keys.left = keys.right = false;
     pointerX = null;
     const prevBest = Number(recall("best:" + GAME) || 0);
@@ -414,7 +440,7 @@
   const C = window.GAME_CORE;
   C.pauseOnBlur(pause);
   C.setupStage(canvas.closest(".game-stage"), {
-    ratio: 3 / 4, orientation: "portrait",
+    sound: true, ratio: 3 / 4, orientation: "portrait",
     onPause: () => { if (state === "play") pause(); else if (state === "paused") resume(); }
   });
 
