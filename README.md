@@ -14,7 +14,7 @@ about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
 games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
 game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
 game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바이버류 5분, 가로 384×216)
-                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
+                      game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·효과음·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 404.html
@@ -35,6 +35,7 @@ supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자
 supabase/migrate-003-scores.sql      놀이마당 점수판 (scores 테이블, top_scores·submit_score·delete_score 함수)
 supabase/migrate-004-survivor.sql    점수판에 덕돌아 서바이버(survivor, 최대 30000점) 추가 (003 다음에 실행)
 supabase/migrate-005-duckman.sql     점수판에 덕맨(duckman, 최대 20000점) 추가 (004 내용 포함)
+supabase/migrate-006-duckman-max.sql 덕맨 최대 점수 35000점으로 (005 다음에 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법

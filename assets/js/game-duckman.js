@@ -24,11 +24,13 @@
     hit: 0.62,                                           // 이 거리(칸)보다 가까우면 닿은 것
     ready: 1.6, eatPause: 0.45, dying: 1.4, clear: 1.6,
     coin: 10, bell: 50, catch: [200, 400, 800, 1600],
+    allFour: 3000, allFourPause: 1.5,                    // 방울 한 번에 넷을 다 잡으면 "메리 크리스마스"
+    streak: { gap: 1, every: 20, step: 100, cap: 500 },  // 1초 넘게 안 쉬고 먹으면 20개마다 +100, +200, … (최대 +500)
     snackTime: 9,
     snacks: [{ at: 40, item: 2, score: 100 }, { at: 80, item: 3, score: 300 }, { at: 120, item: 4, score: 500 }],
     lifeBonus: 500, timeLimit: 180, timeBonus: 10        // 클리어: 남은 목숨 × 500 + (180 − 걸린 초) × 10
   };
-  // 이 숫자로 낼 수 있는 최고 점수는 18,000 미만. 올리면 서버 최대 점수(submit_score, 20000)도 함께 본다.
+  // 이 숫자로 낼 수 있는 최고 점수는 33,000 미만. 올리면 서버 최대 점수(submit_score, 35000)도 함께 본다.
 
   const T = 16, SPR = 20, TOP = 32;                      // 한 칸, 캐릭터 그림, 위쪽 목숨 줄 (픽셀)
   const COLS = MAP.rows[0].length, ROWS = MAP.rows.length;
@@ -55,6 +57,26 @@
   const load = (n) => { const i = new Image(); i.src = `assets/img/pixel/duckman-${n}.png`; return i; };
   const IMG = { map: load("map"), duck: load("duckdol"), bells: load("bells"), items: load("items") };
 
+  /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
+
+  const { tune, ring } = C;
+  const SFX = {
+    start: tune([392, 523, 659, 587, 784], 0.13, 0.16, "square", 0.07),
+    coinA: [{ f: 520, to: 700, d: 0.055, w: "square", v: 0.045 }],     // 엽전은 두 음을 번갈아 "또각또각"
+    coinB: [{ f: 700, to: 520, d: 0.055, w: "square", v: 0.045 }],
+    bell: [...ring(0, 0.16), ...ring(0.12, 0.13), ...ring(0.24, 0.1)],
+    warn: [{ f: 988, d: 0.06, w: "triangle", v: 0.09 }],               // 겁먹음이 풀리기 직전 똑딱
+    snack: tune([659, 880, 1175], 0.06, 0.1, "triangle", 0.16),
+    catch: [{ f: 330, to: 1320, d: 0.2, w: "square", v: 0.08 }, { f: 1568, at: 0.2, d: 0.14, w: "triangle", v: 0.16 }],
+    caught: [{ f: 620, to: 90, d: 0.75, w: "sawtooth", v: 0.09 }, { f: 110, to: 55, at: 0.75, d: 0.3, w: "triangle", v: 0.22 }],
+    over: tune([392, 330, 262, 196], 0.18, 0.24, "triangle", 0.18),
+    streak: tune([784, 988, 1319], 0.05, 0.1, "square", 0.07),
+    // 넷 다 잡기: 새로 지은 짧은 겨울 가락 + 방울
+    xmas: [...tune([784, 1047, 988, 1047, 1319, 1175, 1568], 0.13, 0.2, "triangle", 0.15), ...ring(0, 0.1), ...ring(0.39, 0.1), ...ring(0.78, 0.13)],
+    clear: [...tune([523, 659, 784, 1047, 784, 1047], 0.12, 0.18, "square", 0.07), ...ring(0.72, 0.14)]
+  };
+  const sfx = C.sfx(SFX);
+
   /* ---------- 길 ---------- */
 
   const wrap = (x) => (x + COLS) % COLS;                 // 양옆 통로는 이어진다
@@ -78,13 +100,13 @@
 
   let state = "ready";                                   // ready | play | paused | over (화면)
   let scene, sceneT;                                     // play 안의 장면: intro | run | eat | dying | clear
-  let duck, bells, coins, total, eaten, score, lives, clock, runT, phase, phaseT, scaredT, chain, caught, snack, floats, animT;
+  let duck, bells, coins, total, eaten, score, lives, clock, runT, phase, phaseT, scaredT, chain, caught, snack, floats, animT, streak, streakT, bestStreak, allFours;
 
   function newGame() {
     coins = new Map();
     MAP.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === "." || c === "o") coins.set(y * COLS + x, c); }));
     total = coins.size;
-    eaten = 0; score = 0; lives = N.lives; clock = 0; caught = 0; animT = 0;
+    eaten = 0; score = 0; lives = N.lives; clock = 0; caught = 0; animT = 0; bestStreak = 0; allFours = 0;
     floats = []; snack = null;
     placeAll();
   }
@@ -97,7 +119,7 @@
       mode: i === 0 ? "out" : "home",                    // home → leave → out → (잡히면) eyes → enter → leave
       x: b.homeX, y: HOME_Y
     }));
-    runT = 0; phase = 0; phaseT = N.phases[0]; scaredT = 0; chain = 0;
+    runT = 0; phase = 0; phaseT = N.phases[0]; scaredT = 0; chain = 0; streak = 0; streakT = 0;
     setScene("intro", N.ready);
     say("준비!");
     updateHud();
@@ -151,20 +173,30 @@
 
   function eatAt(x, y) {
     if (snack && snack.x === x && snack.y === y) {
-      score += snack.score; float(x, y, "+" + snack.score); snack = null;
+      score += snack.score; sfx("snack"); float(x, y, "+" + snack.score); snack = null;
     }
     const key = y * COLS + x, c = coins.get(key);
     if (!c) return;
     coins.delete(key); eaten++;
     if (c === "o") {
-      score += N.bell; scaredT = N.scaredTime; chain = 0;
+      score += N.bell; scaredT = N.scaredTime; chain = 0; sfx("bell");
       float(x, y, "딸랑!");
       bells.forEach((b) => {
         if (b.mode === "eyes" || b.mode === "enter") return;
         if (b.mode === "out" && !b.scared) turnBack(b);
         b.scared = true;
       });
-    } else score += N.coin;
+    } else {
+      score += N.coin;
+      sfx(eaten % 2 ? "coinA" : "coinB", { rate: 1 + Math.min(streak, 100) / 200 });   // 이어 먹을수록 음이 높아진다
+    }
+    // 쉬지 않고 먹기
+    streak++; streakT = N.streak.gap; bestStreak = Math.max(bestStreak, streak);
+    if (streak % N.streak.every === 0) {
+      const got = Math.min(N.streak.cap, (streak / N.streak.every) * N.streak.step);
+      score += got; sfx("streak");
+      float(x, y - 0.8, `${streak}연속 +${got}`);
+    }
     const s = N.snacks.find((k) => k.at === eaten);
     if (s) snack = { ...s, x: MAP.snack[0], y: MAP.snack[1], t: N.snackTime };
   }
@@ -234,7 +266,7 @@
       sceneT -= dt;
       if (sceneT > 0) return;
       if (scene === "intro") { say(""); setScene("run"); }
-      else if (scene === "eat") setScene("run");
+      else if (scene === "eat") { say(""); setScene("run"); }
       else if (scene === "dying") { if (lives <= 0) end(false); else placeAll(); }
       else if (scene === "clear") end(true);
       return;
@@ -243,18 +275,21 @@
     clock += dt; runT += dt;
     // 겁먹은 동안에는 흩어지기·쫓기 시계가 멈춘다
     if (scaredT > 0) {
+      const tick = Math.ceil(scaredT * 3);
       scaredT -= dt;
+      if (scaredT > 0 && scaredT < N.blinkTime && Math.ceil(scaredT * 3) !== tick) sfx("warn");
       if (scaredT <= 0) bells.forEach((b) => { b.scared = false; });
     } else if (phase < N.phases.length && (phaseT -= dt) <= 0) {
       phaseT = N.phases[++phase];
       bells.forEach((b) => { if (b.mode === "out") turnBack(b); });
     }
     if (snack && (snack.t -= dt) <= 0) snack = null;
+    if (streakT > 0 && (streakT -= dt) <= 0) streak = 0;
 
     moveDuck(dt);
     bells.forEach((b) => moveBell(b, dt));
     updateHud();
-    if (!coins.size) { setScene("clear", N.clear); say("클리어!"); return; }
+    if (!coins.size) { setScene("clear", N.clear); sfx("clear"); say("클리어!"); return; }
 
     const [dx, dy] = pos(duck);
     for (const b of bells) {
@@ -263,13 +298,17 @@
       if (Math.hypot(x - dx, y - dy) > N.hit) continue;
       if (b.scared) {
         const got = N.catch[Math.min(chain++, 3)];
-        score += got; caught++;
+        score += got; caught++; sfx("catch");
         float(x, y, "+" + got);
         b.scared = false; b.mode = "eyes";
         // 칸 사이에서 잡혀도 그대로 다음 칸까지 간 뒤 집으로 방향을 잡는다
-        updateHud(); setScene("eat", N.eatPause);
+        if (chain === 4) {
+          score += N.allFour; allFours++;
+          say(`메리 크리스마스! +${N.allFour.toLocaleString()}`); sfx("xmas");
+        }
+        updateHud(); setScene("eat", chain === 4 ? N.allFourPause : N.eatPause);
       } else {
-        lives--; snack = null;
+        lives--; snack = null; sfx("caught");
         setScene("dying", N.dying);
       }
       return;
@@ -308,11 +347,16 @@
 
     for (let i = 0; i < lives; i++) ctx.drawImage(IMG.duck, SPR, 0, SPR, SPR, 6 + i * 23, 6, SPR, SPR);
     if (scaredT > 0) {                                   // 겁먹은 시간 막대
-      ctx.fillStyle = "#2b2f4e"; ctx.fillRect(86, 14, 80, 5);
+      ctx.fillStyle = "#2b2f4e"; ctx.fillRect(86, 7, 80, 5);
       ctx.fillStyle = scaredT < N.blinkTime && blink ? "#ffffff" : "#6e9cf6";
-      ctx.fillRect(86, 14, Math.round((80 * scaredT) / N.scaredTime), 5);
+      ctx.fillRect(86, 7, Math.round((80 * scaredT) / N.scaredTime), 5);
     }
     ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+    if (streak >= 5) {                                   // 남은 시간이 줄수록 흐려진다
+      ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, streakT / N.streak.gap);
+      ctx.fillStyle = "#ffe08a"; ctx.fillText(`${streak}연속`, 126, 25);
+      ctx.globalAlpha = 1;
+    }
     floats.forEach((f) => {
       const fx = Math.max(16, Math.min(W - 16, f.x * T + 8)), fy = Math.round(f.y * T + TOP - 5 - f.t * 14);
       ctx.fillStyle = "#000"; ctx.fillText(f.text, fx + 1, fy + 1);
@@ -344,9 +388,10 @@
       </div>
       <h3>${NAME}</h3>
       <ul class="game-rules">
-        <li>방향키 또는 화면 밀기로 움직여 <b>엽전을 모두</b> 모은다</li>
+        <li><b>엽전을 모두</b> 먹으면 클리어 (방향키·밀기)</li>
         <li>방울이에게 세 번 잡히면 끝</li>
-        <li><b>황금 방울</b>을 먹으면 ${N.scaredTime}초 동안 방울이를 잡을 수 있다</li>
+        <li><b>황금 방울</b>: ${N.scaredTime}초 역전, 넷 다 잡으면 <b>+${N.allFour.toLocaleString()}</b></li>
+        <li>쉬지 않고 먹으면 <b>${N.streak.every}개마다</b> 보너스</li>
         <li>빨리 깰수록, 목숨이 남을수록 보너스</li>
       </ul>
       <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
@@ -354,8 +399,8 @@
   }
 
   // 시작하면 미로가 화면 밖으로 잘리지 않게 끌어온다 (게임 위에서는 손가락 스크롤이 막혀 있어서)
-  function play() { overlay.hidden = true; state = "play"; canvas.focus({ preventScroll: true }); canvas.scrollIntoView({ block: "nearest" }); }
-  function start() { newGame(); play(); }
+  function play() { C.sound.unlock(); overlay.hidden = true; state = "play"; canvas.focus({ preventScroll: true }); canvas.scrollIntoView({ block: "nearest" }); }
+  function start() { newGame(); play(); C.sound.unlock().then(() => sfx("start")); }
   function pause() {
     if (state !== "play") return;
     state = "paused";
@@ -366,6 +411,7 @@
   function end(cleared) {
     if (state === "over") return;                        // 보너스가 두 번 더해지지 않게
     state = "over"; say("");
+    if (!cleared) sfx("over");
     const lifeB = cleared ? lives * N.lifeBonus : 0;
     const timeB = cleared ? Math.max(0, N.timeLimit - Math.floor(clock)) * N.timeBonus : 0;
     score += lifeB + timeB;
@@ -376,6 +422,7 @@
       <p class="game-reason"${cleared ? ' style="color:#ffe08a"' : ""}>${cleared ? "엽전을 모두 모았다!" : `방울이에게 잡혔다! 남은 엽전 ${coins.size}개`}</p>
       <h3>${score.toLocaleString()}점${isBest ? ' <span class="badge new">최고 기록</span>' : ""}</h3>
       <p class="game-stats">시간 ${mmss(clock)} · 엽전 ${eaten}/${total} · 잡은 방울이 ${caught}</p>
+      <p class="game-stats">최고 ${bestStreak}연속${allFours ? ` · 메리 크리스마스 ×${allFours}` : ""}</p>
       ${cleared ? `<p class="game-stats">목숨 보너스 +${lifeB.toLocaleString()} · 시간 보너스 +${timeB.toLocaleString()}</p>` : ""}
       ${C.submitHtml()}
       <div class="game-actions">
@@ -425,13 +472,13 @@
   addEventListener("pointercancel", release);
 
   C.pauseOnBlur(pause);
-  C.setupStage(stage, { ratio: W / H, orientation: "portrait", onPause: togglePause });
+  C.setupStage(stage, { sound: true, ratio: W / H, orientation: "portrait", onPause: togglePause });
 
   ready();
   C.loadHall(hall, GAME, 7, 10);
   requestAnimationFrame(loop);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__duckman = { step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught }; }, pos,
+  window.__duckman = { SFX, step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught, bestStreak, allFours }; }, pos,
     hold() { state = "test"; }, resume() { state = "play"; } };
 })();
