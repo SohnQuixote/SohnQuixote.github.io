@@ -1,8 +1,9 @@
 /*
- * 놀이마당 「승호인 잡기」 (데모): 60초 두더지 잡기 + 마지막 5초 토후 연타. 기획: docs/GAME-WHACK.md
+ * 놀이마당 「승호인 잡기」 (데모): 40초 두더지 잡기 (마지막 5초는 토후 연타). 기획: docs/GAME-WHACK.md
  *
  * 한 판의 장면(scene): intro(준비) → run(장독대) → cut(독이 깨지고 토후 등장, 시계 멈춤) → boss(연타) → win | lose → 결과 창
  * 독 아홉 개는 cells[0~8]이고, 한 독에는 한 번에 하나만 산다. 그 하나(e)의 상태(phase)는
+ *   (헛들썩 feint는 lid만 하고 사라진다)
  *   lid(뚜껑 들썩) → up(나와 있음) → down(들어감)   또는   up → hit(맞음) → (가짜 임금이면) 아이템이 되어 다시 up
  *
  * 그림은 tools/pixel/whack.py가 만든다 (assets/img/pixel/whack-*.png). 숫자를 고치면 tools/whack_sim.py도 맞춘다.
@@ -13,20 +14,23 @@
 
   /* ---------- 숫자 표 (난이도는 여기서 고친다. 시간 = 초) ---------- */
   const N = {
-    length: 60,
+    length: 40,
     // 끝 시각, 새로 나오는 간격, 머무는 시간, 한꺼번에 최대
-    stages: [[15, 0.75, 1.25, 3], [35, 0.50, 0.95, 4], [50, 0.36, 0.75, 5], [Infinity, 0.26, 0.60, 6]],
-    bag: { soldier: 14, gold: 2, duck: 4 },              // 이만큼 담은 주머니에서 하나씩 꺼낸다. 비면 다시 채워 섞는다
+    stages: [[8, 0.60, 1.05, 3], [18, 0.42, 0.85, 4], [27, 0.31, 0.68, 5], [Infinity, 0.23, 0.55, 6]],
+    cheer: ["", "빨라진다!", "더 빨리!", "총공세!"],          // 구간이 바뀔 때 외치는 말
+    beat: [0.55, 0.3],                                   // 총공세 심장 박동 간격: 처음 → 토후 직전
+    bag: { soldier: 14, gold: 2, duck: 4, feint: 5 },    // 이만큼 담은 주머니에서 하나씩 꺼낸다. 비면 다시 채워 섞는다
+    feintFrom: 1,                                        // 헛들썩은 이 구간(0부터 셈)부터. 다른 것 대신이 아니라 덤으로 나온다
     point: { soldier: 1, gold: 3, king: 2, duck: -5 },
     goldStay: 0.75,                                      // 골든이 머무는 시간 배수
-    kingAt: [10, 22, 34, 46], kingStay: 1.2, itemStay: 1.8,
+    kingAt: [6, 13, 20, 27], kingStay: 1.0, itemStay: 1.4,
     lid: 0.22, down: 0.15, hit: 0.3,
     stuck: 0.35, forgive: 0.3,                           // 헛손질하면 망치가 멈추는 시간, 방금 닫힌 독은 봐주는 시간
-    extra: 5, freeze: 4, double: 6,                      // 모래시계, 얼음, 황금 망치
+    extra: 3, freeze: 3, double: 5,                      // 모래시계, 얼음, 황금 망치
     boss: { time: 5, hp: 20, step: 5, bonus: 10, maxRate: 12 },   // 5번마다 +1, 항복 +10, 1초에 12번까지만 센다
-    cut: 1.25, intro: 0.9, win: 1.9, lose: 1.5, lock: 0.7         // lock: 결과 창이 뜬 직후 연타로 눌리지 않게
+    cut: 1.25, intro: 0.7, win: 1.9, lose: 1.5, lock: 0.7         // lock: 결과 창이 뜬 직후 연타로 눌리지 않게
   };
-  // 이 숫자로 낼 수 있는 점수는 200점 안팎. 올리면 서버 최대 점수(submit_score, 250)도 함께 본다.
+  // 이 숫자로 낼 수 있는 점수는 170점 안팎. 올리면 서버 최대 점수(submit_score, 250)도 함께 본다.
 
   const W = 240, H = 320, SCALE = 3;                     // 그림은 240×320으로 그리고, 글자가 또렷하게 3배로 키운다
   const COLX = [44, 120, 196], ROWY = [152, 230, 308];   // 독 가운데 x, 바닥 y (whack.py와 같다)
@@ -53,6 +57,8 @@
   const { tune, ring } = C;
   const SFX = {
     start: tune([523, 659, 784, 1047], 0.1, 0.13, "square", 0.07),
+    beat: [{ f: 95, to: 50, d: 0.09, w: "sine", v: 0.34 }, { f: 80, to: 45, at: 0.11, d: 0.09, w: "sine", v: 0.24 }],   // 두근
+    faster: tune([659, 880], 0.07, 0.09, "square", 0.06),
     lid: [{ f: 300, to: 240, d: 0.04, w: "triangle", v: 0.07 }],
     hit: [{ f: 900, to: 260, d: 0.08, w: "square", v: 0.08 }, { f: 1200, to: 1500, at: 0.05, d: 0.06, w: "sine", v: 0.1 }],   // 뿅
     gold: [{ f: 900, to: 260, d: 0.08, w: "square", v: 0.08 }, ...tune([1319, 1568, 2093], 0.06, 0.12, "triangle", 0.14).map((n) => ({ ...n, at: n.at + 0.05 }))],
@@ -72,19 +78,22 @@
   };
   const sfx = C.sfx(SFX);
 
+  const BEST = `best:${GAME}:${N.length}`;                // 한 판 길이가 바뀌면 최고 기록을 새로 시작한다
+
   /* ---------- 상태 ---------- */
 
   let state = "ready";                                   // ready | play | paused | over (화면)
   let scene, sceneT;                                     // 장면과 그 장면에서 흐른 시간
   let cells, closedAt, score, clock, end, nextSpawn, bag, kings, drops;   // clock = 흐른 시간, end = 끝나는 시각(모래시계로 늘어난다)
   let frozenT, doubleT, stuckT, swing, floats, shakeT, animT, sayT, count, boss;
+  let level, beatT;                                      // 지금 구간(0~3), 다음 박동까지 남은 시간
 
   function newGame() {
     cells = Array(9).fill(null); closedAt = Array(9).fill(-9);
     score = 0; clock = 0; end = N.length; nextSpawn = 0.5; bag = [];
     kings = [...N.kingAt]; drops = shuffle([...ITEMS]);  // 네 가지가 순서만 바뀌어 한 번씩
     frozenT = doubleT = stuckT = shakeT = animT = sayT = 0;
-    swing = null; floats = [];
+    swing = null; floats = []; level = 0; beatT = 0;
     count = { soldier: 0, gold: 0, king: 0, duck: 0, miss: 0 };
     boss = { hp: N.boss.hp, t: 0, taps: [], hurt: 0, time: null };
     setScene("intro"); say("준비!");
@@ -131,15 +140,30 @@
     if (clock < nextSpawn) return;
     const [, gap, stay, most] = N.stages.find((s) => clock < s[0]);
     nextSpawn = clock + gap;
-    if (cells.filter((e) => e && e.phase !== "hit" && e.phase !== "down").length >= most) return;
+    if (cells.filter((e) => e && e.kind !== "feint" && e.phase !== "hit" && e.phase !== "down").length >= most) return;
     if (cells.every(Boolean)) return;
-    const kind = draw1();
+    let kind = draw1();
+    while (kind === "feint") {                           // 뚜껑만 들썩이고 아무도 안 나온다. 곧바로 진짜도 하나 꺼낸다
+      if (level >= N.feintFrom) put("feint", 0);
+      kind = draw1();
+    }
     put(kind, stay * (kind === "gold" ? N.goldStay : 1));
+  }
+
+  // 구간이 바뀌면 외치고, 마지막 구간(총공세)에는 점점 빨라지는 심장 박동
+  function urge(dt) {
+    const now = N.stages.findIndex((s) => clock < s[0]);
+    if (now !== level) { level = now; say(N.cheer[level], 0.7); sfx("faster"); }
+    if (level < N.stages.length - 1 || (beatT -= dt) > 0) return;
+    const from = N.stages[level - 1][0], q = Math.min(1, (clock - from) / (end - N.boss.time - from));
+    beatT = N.beat[0] + (N.beat[1] - N.beat[0]) * q;
+    sfx("beat");
   }
 
   function live(e, n, dt) {
     e.t += dt;
-    if (e.phase === "lid" && e.t >= N.lid) { e.phase = "up"; e.t = 0; e.age = 0; }
+    if (e.kind === "feint") { if (e.t >= N.lid) cells[n] = null; }   // closedAt을 남기지 않아서, 속아서 치면 헛손질이 된다
+    else if (e.phase === "lid" && e.t >= N.lid) { e.phase = "up"; e.t = 0; e.age = 0; }
     else if (e.phase === "up") {
       e.age += dt;
       if (frozenT > 0) e.t -= dt;                        // 얼어 있는 동안 머무는 시간이 줄지 않는다
@@ -218,7 +242,7 @@
       clock += dt;
       stuckT = Math.max(0, stuckT - dt); doubleT = Math.max(0, doubleT - dt); frozenT = Math.max(0, frozenT - dt);
       cells.forEach((e, n) => { if (e) live(e, n, dt); });
-      spawn();
+      spawn(); urge(dt);
       if (end - clock <= N.boss.time) {                  // 남은 시간 5초: 나와 있던 것은 모두 달아나고 토후 차례
         clock = end - N.boss.time;
         cells.fill(null); frozenT = doubleT = stuckT = 0; swing = null;
@@ -342,6 +366,13 @@
     }
   }
 
+  // 화면 가장자리 붉은 빛. k = 세기(0~1)
+  function glow(k) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, 105, W / 2, H / 2, 205);
+    g.addColorStop(0, "rgba(214,30,34,0)"); g.addColorStop(1, `rgba(214,30,34,${0.25 + 0.4 * k})`);
+    ctx.fillStyle = g; ctx.fillRect(-9, -9, W + 18, H + 18);
+  }
+
   function drawHammer() {
     const gold = doubleT > 0 ? 2 : 0;
     if (!swing) return;
@@ -362,7 +393,9 @@
     if (scene === "intro" || scene === "run") {
       for (let n = 0; n < 9; n++) drawCell(n);
       if (frozenT > 0) { ctx.fillStyle = "rgba(150,215,255,.16)"; ctx.fillRect(-9, -9, W + 18, H + 18); }
+      if (level === N.stages.length - 1) glow(calm.matches ? 0.5 : Math.max(0, beatT / N.beat[0]));
     } else drawBoss();
+    if (scene === "boss") glow(calm.matches ? 0.5 : 0.35 + 0.35 * Math.sin(boss.t * 14));
     drawHammer();
     ctx.restore();
 
@@ -396,7 +429,7 @@
 
   let lockUntil = 0;                                     // 이때까지는 창의 버튼과 Space가 먹지 않는다
   function show(html) { overlay.innerHTML = html; overlay.hidden = false; overlay.scrollTop = 0; }
-  const best = () => Number(C.recall("best:" + GAME) || 0);
+  const best = () => Number(C.recall(BEST) || 0);
   const bestKill = () => Number(C.recall("best:whack-boss") || 0);   // 토후 최단 토벌 시간(초). 0이면 기록 없음
   const face = (row, label) => `<li><i class="whack-face" style="--r:${row}"></i>${label}</li>`;
 
@@ -410,7 +443,7 @@
       </ul>
       <ul class="game-rules">
         <li>${N.length}초 동안 장독에서 나오는 <b>승호인</b>을 누른다</li>
-        <li>빈 독을 치면 망치가 잠깐 멈춘다</li>
+        <li>들썩여도 <b>안 나올 수 있다</b>. 빈 독을 치면 망치가 멈춘다</li>
         <li><b>마지막 ${N.boss.time}초</b>: 토후를 마구 눌러 잡는다 (${N.boss.hp}번)</li>
       </ul>
       <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
@@ -431,7 +464,7 @@
     state = "over"; say("");
     lockUntil = performance.now() + N.lock * 1000;
     const isBest = score > best();
-    if (isBest) C.remember("best:" + GAME, String(score));
+    if (isBest) C.remember(BEST, String(score));
     const kill = boss.time, old = bestKill(), fastest = kill != null && (!old || kill < old);
     if (fastest) C.remember("best:whack-boss", kill.toFixed(3));
     const badge = ' <span class="badge new">최고 기록</span>';

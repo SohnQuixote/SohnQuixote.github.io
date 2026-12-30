@@ -88,7 +88,7 @@ window.SITE = {
     },
     {
       slug: "whack", name: "승호인 잡기", href: "game-whack.html",
-      desc: "장독대에 숨어든 승호인을 60초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
+      desc: "장독대에 숨어든 승호인을 40초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
       thumb: "assets/img/pixel/whack-thumb.png"
     }
   ],

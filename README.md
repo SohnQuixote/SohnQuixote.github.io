@@ -17,7 +17,7 @@ game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바�
                       game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·효과음·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
-game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 60초 + 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
+game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)

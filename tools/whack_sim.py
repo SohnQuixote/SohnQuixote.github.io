@@ -5,29 +5,30 @@
 
 봇은 뚜껑이 열리고 react초쯤(사람처럼 들쭉날쭉) 지나면 반응하고, 한 번 치는 데 swing초가 든다.
 tap = 토후를 1초에 연타하는 횟수. miss = 헛손질할 확률. 헛치면 망치가 STUCK초 동안 멈춘다.
-mistake = 덕돌아를 승호인으로 잘못 보고 칠 확률. 사람과 다르므로 설정끼리 견주는 용도로만 본다.
+mistake = 덕돌아를 승호인으로 잘못 보고 칠 확률. 헛들썩에 속아 빈 독을 칠 확률로도 쓴다. 사람과 다르므로 설정끼리 견주는 용도로만 본다.
 """
 import random
 
 # 끝 시각(초), 나오는 간격, 머무는 시간, 한꺼번에 최대
-STAGES = [(15, 0.75, 1.25, 3), (35, 0.50, 0.95, 4), (50, 0.36, 0.75, 5), (999, 0.26, 0.60, 6)]
-LENGTH, GOLD_STAY = 60, 0.75                     # 한 판(초), 골든이 머무는 시간 배수
-BAG = ["승호인"] * 14 + ["골든"] * 2 + ["덕돌아"] * 4   # 20장 주머니. 다 뽑으면 다시 채워 섞는다
-KING_AT, KING_STAY = [10, 22, 34, 46], 1.2       # 가짜 임금이 나오는 시각과 머무는 시간. 잡으면 아이템을 떨군다
-ITEM_STAY = 1.8                                  # 떨군 아이템이 머무는 시간. 네 가지가 순서만 바뀌어 한 번씩
+STAGES = [(8, 0.60, 1.05, 3), (18, 0.42, 0.85, 4), (27, 0.31, 0.68, 5), (999, 0.23, 0.55, 6)]
+LENGTH, GOLD_STAY = 40, 0.75                     # 한 판(초), 골든이 머무는 시간 배수
+BAG = ["승호인"] * 14 + ["골든"] * 2 + ["덕돌아"] * 4 + ["헛들썩"] * 5   # 25장 주머니. 다 뽑으면 다시 채워 섞는다
+FEINT_FROM = 8                                   # 헛들썩(뚜껑만 흔들림)은 이 시각부터, 다른 것에 덤으로 나온다
+KING_AT, KING_STAY = [6, 13, 20, 27], 1.0        # 가짜 임금이 나오는 시각과 머무는 시간. 잡으면 아이템을 떨군다
+ITEM_STAY = 1.4                                  # 떨군 아이템이 머무는 시간. 네 가지가 순서만 바뀌어 한 번씩
 POINT = {"승호인": 1, "골든": 3, "가짜": 2, "덕돌아": -5}
 STUCK = 0.35                                     # 빈 독을 치면 망치가 멈추는 시간
 BOSS_TIME, BOSS_HP = 5, 20                       # 토후: 마지막 5초(등장 연출 동안은 시계가 멈춤), 20번 치면 항복
 BOSS_STEP, BOSS_BONUS = 5, 10                    # 5번 칠 때마다 +1, 항복시키면 +10
 LID, CLOSE = 0.22, 0.15                          # 뚜껑 들썩(예고), 닫히는 시간
-FREEZE, DOUBLE, EXTRA = 4, 6, 5                  # 얼음(초), 황금 망치(초), 모래시계(+초)
+FREEZE, DOUBLE, EXTRA = 3, 5, 3                  # 얼음(초), 황금 망치(초), 모래시계(+초)
 
 
 def play(react, swing, mistake, miss, tap, rng, items=True):
     t, end, score, next_spawn, busy = 0.0, LENGTH, 0, 0.5, 0.0
     ups, bag, order, due = [], [], rng.sample(["징", "시계", "얼음", "망치"], 4), list(KING_AT)
     frozen = doubled = -1.0
-    seen = {k: 0 for k in (*POINT, "아이템")}
+    seen = {k: 0 for k in (*POINT, "아이템", "헛들썩")}
     dt = 0.01
     while t < end - BOSS_TIME:                   # 모래시계는 토후가 나오는 때도 함께 늦춘다
         gap, stay, most = next((g, s, m) for e, g, s, m in STAGES if t < e)
@@ -41,9 +42,16 @@ def play(react, swing, mistake, miss, tap, rng, items=True):
         if t >= next_spawn:
             next_spawn = t + gap
             if len(ups) < most:
-                if not bag:
-                    bag = rng.sample(BAG, 20)
-                k = bag.pop(); seen[k] += 1
+                k = "헛들썩"
+                while k == "헛들썩":
+                    if not bag:
+                        bag = rng.sample(BAG, len(BAG))
+                    k = bag.pop()
+                    if k == "헛들썩" and t >= FEINT_FROM:
+                        seen[k] += 1
+                        if t >= busy and rng.random() < mistake:   # 속아서 빈 독을 침
+                            busy = t + LID + swing + STUCK
+                seen[k] += 1
                 ups.append(dict(kind=k, open=t + LID, left=(stay * (GOLD_STAY if k == "골든" else 1)) + CLOSE,
                                 sure=k != "덕돌아" or rng.random() < mistake, lag=react * rng.uniform(.7, 1.6)))
         if t >= busy:

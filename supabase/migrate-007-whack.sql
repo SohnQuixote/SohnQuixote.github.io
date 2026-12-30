@@ -5,7 +5,7 @@
 alter table public.scores drop constraint if exists scores_game_check;
 alter table public.scores add constraint scores_game_check check (game in ('sangso', 'survivor', 'duckman', 'whack'));
 
--- 2) 게임별 최대 점수: 승호인 잡기는 250 (실수 없는 봇의 최고 점수가 200점 안팎)
+-- 2) 게임별 최대 점수: 승호인 잡기는 250 (실수 없는 봇의 최고 점수가 170점 안팎)
 create or replace function public.submit_score(p_game text, p_nickname text, p_score int)
 returns int language plpgsql security definer set search_path = public as $$
 declare
