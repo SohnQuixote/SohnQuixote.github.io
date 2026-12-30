@@ -53,7 +53,7 @@
 - [x] 「덕맨」 데모 (팩맨 오마주, 맵 한 장 = 한 판) → `game-duckman.html`, 기획·숫자 `docs/GAME-DUCKMAN.md`
   - 명예의 전당에 올리려면 `supabase/migrate-005-duckman.sql` 실행 필요
 - [x] 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타) → `game-whack.html`, 기획·숫자 `docs/GAME-WHACK.md`
-  - 명예의 전당에 올리려면 `supabase/migrate-007-whack.sql` 실행 필요
+  - 명예의 전당: `supabase/migrate-007-whack.sql` 실행함 (2026-12-30)
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)

@@ -149,7 +149,7 @@
 - [x] `game-whack.html`, `assets/js/game-whack.js` (`GAME_CORE`의 화면·소리·등록 기능을 그대로 씀)
 - [x] `config.js`의 `games`에 추가. 목록 그림은 `whack-thumb.png`
 - [x] `supabase/migrate-007-whack.sql` 작성: `scores.game` 제약과 `submit_score`에 `whack` 추가, 최대 점수 **250**
-- [ ] 위 SQL을 Supabase SQL Editor에서 **실행** (해야 명예의 전당 등록이 된다)
+- [x] 위 SQL을 실제 DB에 **실행함** (2026-12-30, Supabase 커넥터로). 등록 시험은 되돌리는 방식으로 확인: 120점 등록됨, 251점 거절됨
 - [ ] 직접 해 보고 숫자 조절. 규칙을 바꾸면 최대 점수도 함께 본다
 
 점수가 작아 **동점이 자주 나온다.** 지금 점수판은 동점이면 먼저 올린 사람이 위로 간다. 그대로 써도 된다.
