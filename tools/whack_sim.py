@@ -17,7 +17,7 @@ KING_AT, KING_STAY = [10, 22, 34, 46], 1.2       # 가짜 임금이 나오는 �
 ITEM_STAY = 1.8                                  # 떨군 아이템이 머무는 시간. 네 가지가 순서만 바뀌어 한 번씩
 POINT = {"승호인": 1, "골든": 3, "가짜": 2, "덕돌아": -5}
 STUCK = 0.35                                     # 빈 독을 치면 망치가 멈추는 시간
-BOSS_TIME, BOSS_INTRO, BOSS_HP = 5, 0.5, 20     # 토후: 마지막 5초, 등장하는 동안은 못 침, 20번 치면 항복
+BOSS_TIME, BOSS_HP = 5, 20                       # 토후: 마지막 5초(등장 연출 동안은 시계가 멈춤), 20번 치면 항복
 BOSS_STEP, BOSS_BONUS = 5, 10                    # 5번 칠 때마다 +1, 항복시키면 +10
 LID, CLOSE = 0.22, 0.15                          # 뚜껑 들썩(예고), 닫히는 시간
 FREEZE, DOUBLE, EXTRA = 4, 6, 5                  # 얼음(초), 황금 망치(초), 모래시계(+초)
@@ -66,7 +66,7 @@ def play(react, swing, mistake, miss, tap, rng, items=True):
                     seen["아이템"] += 1
                     ups.append(dict(kind=order.pop(), open=t, left=ITEM_STAY, sure=True, lag=react * rng.uniform(.7, 1.6)))
         t += dt
-    hits = min(BOSS_HP, int(tap * rng.uniform(.85, 1.15) * (BOSS_TIME - BOSS_INTRO)))
+    hits = min(BOSS_HP, int(tap * rng.uniform(.85, 1.15) * BOSS_TIME))
     seen["토후 항복"] = int(hits == BOSS_HP)
     return score + hits // BOSS_STEP + BOSS_BONUS * (hits == BOSS_HP), seen
 

@@ -7,7 +7,8 @@
   → assets/img/pixel/whack-jar.png     52×44 칸 × 3 (닫힌 독·열린 독 뒤쪽·열린 독 앞쪽)
   → assets/img/pixel/whack-hammer.png  40×40 칸 × 4 (뿅망치 들기·치기, 황금 망치 들기·치기)
   → assets/img/pixel/whack-emir.png    112×112 칸 × 3 (승호인 토후: 외침·맞음·항복)
-  → assets/img/pixel/whack-bigjar.png  132×92 칸 × 2 (대왕독 뒤쪽·앞쪽)
+  → assets/img/pixel/whack-break.png   76×64 칸 × 3 (금 간 독·터지는 독·깨진 독)
+  → assets/img/pixel/whack-hole.png    160×64 칸 × 2 (토후가 솟는 땅구멍 뒤쪽·앞쪽)
   → assets/img/pixel/whack-bg.png      240×320 장독대 배경
   → assets/img/pixel/whack-thumb.png   32×40 놀이마당 목록 그림
   → docs/whack-sheet.png, docs/whack-mockup.png, docs/whack-boss.png, docs/whack-mockup.gif  기획 확인용 (배포 안 됨)
@@ -320,20 +321,56 @@ def jar_images():
     return [outline(shut), outline(back), outline(front)]
 
 
-def big_jar():
-    """토후가 나오는 대왕독의 뒤쪽과 앞쪽."""
-    back, d = blank(132, 92)
-    d.ellipse((12, 6, 119, 28), jl); d.ellipse((17, 9, 114, 26), (34, 20, 24))
-    im, d = blank(132, 92)
-    d.polygon([(18, 18), (113, 18), (126, 40), (124, 62), (104, 90), (27, 90), (7, 62), (5, 40)], J)
-    d.polygon([(100, 18), (113, 18), (126, 40), (124, 62), (104, 90), (84, 90), (104, 62), (108, 40)], j)
-    d.rectangle((6, 40, 125, 42), j); d.line((6, 44, 125, 44), jl)
-    for x in (24, 46, 68):
-        d.arc((x, 52, x + 22, 70), 180, 360, jl, 2)
-    d.line((14, 50, 20, 70), jh, 3); d.line((19, 28, 14, 36), jh, 3)
-    d.chord((12, 6, 119, 28), 0, 180, jl); d.arc((12, 6, 119, 28), 60, 150, jh, 2)
-    d.chord((17, 4, 114, 23), 0, 180, (0, 0, 0, 0)); d.rectangle((0, 0, 131, 14), (0, 0, 0, 0))
-    return [outline(back), outline(im)]
+def shard(d, x, y, k, n):
+    """독 조각 하나. n으로 모양과 밝기를 바꾼다."""
+    pts = [[(-4, -3), (3, -4), (4, 2), (-1, 4)], [(-3, -4), (4, -1), (0, 4)], [(-4, 0), (1, -4), (4, 3), (-2, 3)]][n % 3]
+    d.polygon([(x + a * k, y + b * k) for a, b in pts], (J, jl, j)[n % 3])
+    d.point((x - 1, y - 1), jh)
+
+
+def break_images(jar):
+    """독 하나가 깨지는 세 장면. 독은 칸 안의 (12, 16)에 놓인다."""
+    crack = Image.new("RGBA", (76, 64)); crack.alpha_composite(jar[0], (12, 16))
+    d = ImageDraw.Draw(crack)
+    for line in ([(38, 20), (34, 29), (41, 36), (36, 45), (40, 56)], [(41, 36), (52, 40), (56, 48)], [(34, 29), (24, 33), (20, 42)]):
+        d.line(line, INK, 2); d.line([(x + 1, y) for x, y in line], (255, 226, 130))
+    pop, d = blank(76, 64)
+    for n in range(16):                                          # 사방으로 튀는 조각
+        t = math.radians(n * 22.5 + 8); q = 17 + n % 3 * 7
+        shard(d, 38 + math.cos(t) * q * 1.15, 36 + math.sin(t) * q * .95, 1 + (n % 2) * .5, n)
+    pop = outline(pop); d = ImageDraw.Draw(pop); d.fontmode = "1"
+    burst(d, 38, 38, 17, (255, 244, 200))
+    rest, d = blank(76, 64)
+    d.polygon([(16, 47), (21, 41), (25, 47), (31, 39), (36, 46), (43, 42), (48, 48), (54, 40), (60, 47), (52, 58), (23, 58)], J)
+    d.polygon([(48, 48), (54, 40), (60, 47), (52, 58), (42, 58)], j)
+    d.line([(21, 42), (25, 48), (31, 40), (36, 47), (43, 43)], jl); d.line((20, 48, 23, 54), jh)
+    for n, (x, y) in enumerate(((9, 57), (66, 55), (14, 50), (69, 60), (62, 60))):
+        shard(d, x, y, 1, n)
+    return [crack, pop, outline(rest)]
+
+
+def hole_images():
+    """토후가 뚫고 나오는 땅구멍. 토후를 뒤쪽과 앞쪽 사이에 끼운다."""
+    dirt, dark, light = (134, 96, 66), (92, 62, 48), (176, 134, 94)
+    stone, shade, top = (178, 176, 160), (126, 124, 114), (216, 214, 196)
+    def rock(d, x, y, w, h):                                     # 들려 올라온 축대 돌
+        d.polygon([(x, y + h), (x + 2, y + 3), (x + w // 3, y), (x + w - 3, y + 2), (x + w, y + h)], stone)
+        d.polygon([(x + w * 2 // 3, y + 2), (x + w - 3, y + 2), (x + w, y + h), (x + w * 2 // 3 + 2, y + h)], shade)
+        d.line((x + 3, y + 3, x + w // 2, y + 1), top)
+    back, d = blank(160, 64)
+    for line in ([(30, 30), (16, 24), (10, 27), (0, 19)], [(130, 28), (143, 21), (150, 24), (159, 15)],
+                 [(28, 42), (14, 47), (8, 44), (0, 52)], [(132, 42), (146, 49), (152, 46), (159, 54)]):
+        d.line(line, INK, 2)                                     # 사방으로 뻗은 금
+    for x, y, w, h in ((24, 13, 22, 15), (46, 5, 20, 15), (94, 5, 22, 15), (114, 13, 22, 15)):
+        rock(d, x, y, w, h)
+    d.ellipse((22, 14, 138, 52), dirt); d.ellipse((29, 18, 131, 48), (34, 20, 24))
+    front, d = blank(160, 64)
+    d.chord((22, 14, 138, 58), 0, 180, dirt); d.chord((30, 14, 130, 45), 0, 180, (0, 0, 0, 0)); d.rectangle((0, 0, 159, 33), (0, 0, 0, 0))
+    for x in range(34, 128, 9):
+        d.line((x, 51 - abs(x - 80) // 9, x + 4, 52 - abs(x - 80) // 9), dark if x % 2 else light, 2)
+    for x, y, w, h in ((16, 31, 25, 17), (38, 43, 21, 14), (62, 47, 26, 14), (91, 45, 19, 14), (111, 38, 19, 14), (126, 30, 20, 15)):
+        rock(d, x, y, w, h)
+    return [outline(back), outline(front)]
 
 
 def noise(x, y, n):
@@ -443,25 +480,39 @@ def scene(A, cells, score, secs, ham=None, pops=(), power=None, tint=None):
     return im
 
 
-def boss_scene(A, frame, up, hp, score, secs, down=None, msg=None, gain=None):
-    """마지막 5초: 작은 독은 모두 닫히고 대왕독에서 토후가 솟는다. hp = 남은 체력(0~BOSS_HP)."""
-    im = Image.alpha_composite(scene(A, {}, score, secs), Image.new("RGBA", (W, H), (60, 16, 20, 110)))
-    im.alpha_composite(scene(A, {}, score, secs).crop((0, 0, W, 30)))
-    jx, jy = 54, 222
-    im.alpha_composite(A["big"][0], (jx, jy))
-    rise = int(104 * up)
-    if rise:
-        im.alpha_composite(A["emir"][frame].crop((0, 0, 112, rise)), (66 + (down == 1) * 2, jy + 20 - rise))
-    im.alpha_composite(A["big"][1], (jx, jy))
+def boss_scene(A, frame, up, hp, score, secs, down=None, msg=None, gain=None, jars=2, shake=0, dust=0):
+    """토후 장면. jars = 독 상태(0 금 감, 1 터짐, 2 깨진 뒤), up = 토후가 솟은 정도(None이면 땅구멍도 없음), hp = 남은 체력."""
+    im = A["bg"].copy()
+    for n in range(9):
+        if up is not None and n == 7:                            # 땅구멍 자리
+            continue
+        im.alpha_composite(A["brk"][jars], (max(0, COLS[n % 3] - 38 + (shake if n % 2 else -shake)), ROWS[n // 3] - 58))
+    im = Image.alpha_composite(im, Image.new("RGBA", (W, H), (60, 16, 20, 70)))
+    if up is not None:
+        jx, jy = 40, 236
+        im.alpha_composite(A["hole"][0], (jx, jy))
+        rise = int(106 * up)
+        if rise:
+            im.alpha_composite(A["emir"][frame].crop((0, 0, 112, rise)), (66 + (down == 1) * 2, jy + 40 - rise))
+        im.alpha_composite(A["hole"][1], (jx, jy))
     d = ImageDraw.Draw(im); d.fontmode = "1"
-    d.rectangle((29, 57, 211, 68), INK); d.rectangle((31, 59, 209, 66), (90, 66, 64))
-    if hp:
-        d.rectangle((31, 59, 31 + 178 * hp // BOSS_HP, 66), (214, 48, 52)); d.line((31, 60, 31 + 178 * hp // BOSS_HP, 60), (250, 150, 146))
+    for n in range(dust):                                        # 솟을 때 튀는 흙덩이
+        t = math.radians(200 + n * 140 / max(1, dust - 1)); q = 62 + n % 3 * 12
+        x, y = 120 + math.cos(t) * q, 262 + math.sin(t) * q
+        d.rectangle((x - 3, y - 3, x + 2, y + 2), INK); d.rectangle((x - 2, y - 2, x + 1, y + 1), ((134, 96, 66), (178, 176, 160))[n % 2])
+    if shake:
+        moved = Image.new("RGBA", (W, H), (60, 40, 40)); moved.paste(im, (shake, -abs(shake) // 2)); im = moved
+    im.paste(scene(A, {}, score, secs).crop((0, 0, W, 30)), (0, 0))
+    d = ImageDraw.Draw(im); d.fontmode = "1"
+    if hp is not None:
+        d.rectangle((29, 57, 211, 68), INK); d.rectangle((31, 59, 209, 66), (90, 66, 64))
+        if hp:
+            d.rectangle((31, 59, 31 + 178 * hp // BOSS_HP, 66), (214, 48, 52)); d.line((31, 60, 31 + 178 * hp // BOSS_HP, 60), (250, 150, 146))
     text(im, W // 2, 36, msg or "승호인 토후", (255, 226, 130), 1, "m")
     if down is not None:
         if down:
-            burst(d, 126, 136, 34, (255, 226, 90))
-        im.alpha_composite(grow(A["ham"][down], 2), (118, 84 if down else 62))
+            burst(d, 126, 172, 34, (255, 226, 90))
+        im.alpha_composite(grow(A["ham"][down], 2), (118, 120 if down else 98))
     if gain:
         text(im, 52, 84, gain, (255, 226, 90), 2, "m")
     return im
@@ -515,12 +566,17 @@ def mock_frames(A):
     # 시간을 건너뛰어 마지막 5초: 토후 연타
     S[0] = 96
     boss = lambda ms, *a, **k: out.append((boss_scene(A, *a, **k), ms))
-    for up in (0, .35, .7, 1):
-        boss(450 if up == 0 else 90, 0, up, BOSS_HP, S[0], 5, msg="토후 등장!")
+    for i in range(6):                                          # 우르르: 독에 금이 가며 흔들린다
+        boss(70, 0, None, None, S[0], 5, msg="우르르…", jars=0, shake=2 if i % 2 else -2)
+    for i in range(2):                                          # 와장창: 독 아홉 개가 한꺼번에 터진다
+        boss(110, 0, None, None, S[0], 5, msg="와장창!", jars=1, shake=3 - i * 6)
+    boss(200, 0, 0, None, S[0], 5, msg="와장창!")
+    for up, dust in ((.3, 7), (.65, 9), (1.04, 9), (1, 0)):     # 땅을 뚫고 솟는다
+        boss(90, 0, up, None, S[0], 5, msg="토후 등장!", dust=dust, shake=2 if dust else 0)
     boss(450, 0, 1, BOSS_HP, S[0], 5, msg="마구 쳐라!")
     for n in range(1, BOSS_HP + 1):
         S[0] += n % 5 == 0
-        secs, g = 4 - n * 3 // BOSS_HP, "+1" if n % 5 == 0 else None
+        secs, g = 5 - n * 4 // BOSS_HP, "+1" if n % 5 == 0 else None
         boss(50, 0, 1, BOSS_HP - n + 1, S[0] - (n % 5 == 0), secs, down=0)
         boss(80, 1, .94, BOSS_HP - n, S[0], secs, down=1, gain=g)
     S[0] += 10
@@ -555,13 +611,15 @@ def strip(rows, w, h):
 
 
 def main():
-    A = dict(bg=background(), emir=[emir(f) for f in range(3)], big=big_jar(), chars=char_rows(), items=item_images(), jar=jar_images(),
+    A = dict(bg=background(), emir=[emir(f) for f in range(3)], chars=char_rows(), items=item_images(), jar=jar_images(), hole=hole_images(),
              ham=[hammer(g, k) for g in (False, True) for k in (False, True)])
+    A["brk"] = break_images(A["jar"])
     strip(A["chars"], CW, CH).save(OUT / "whack-chars.png")
     strip([A["items"]], 24, 24).save(OUT / "whack-items.png")
     strip([A["jar"]], 52, 44).save(OUT / "whack-jar.png")
     strip([A["emir"]], 112, 112).save(OUT / "whack-emir.png")
-    strip([A["big"]], 132, 92).save(OUT / "whack-bigjar.png")
+    strip([A["hole"]], 160, 64).save(OUT / "whack-hole.png")
+    strip([A["brk"]], 76, 64).save(OUT / "whack-break.png")
     strip([A["ham"]], 40, 40).save(OUT / "whack-hammer.png")
     A["bg"].convert("RGB").save(OUT / "whack-bg.png")
     th = A["bg"].crop((4, 80, 36, 120))
@@ -574,7 +632,7 @@ def main():
     still = scene(A, {0: (0, 1, 1), 1: ("shake", 1, 0), 2: (1, 1, 1), 4: (0, 2, .72), 5: ("i2", 1, 1), 6: (2, 1, 1), 8: (3, 1, 1)},
                   37, 24, ham=(4, 1, 0), pops=[(4, "+1", (255, 255, 255), 0)])
     grow(still, 3).convert("RGB").save(DOCS / "whack-mockup.png")
-    grow(boss_scene(A, 0, 1, 14, 98, 3, down=0, msg="마구 쳐라!"), 3).convert("RGB").save(DOCS / "whack-boss.png")
+    grow(boss_scene(A, 0, 1, 14, 98, 4, down=0, msg="마구 쳐라!"), 3).convert("RGB").save(DOCS / "whack-boss.png")
     fr = mock_frames(A)
     ims = [grow(f, 2).convert("RGB").quantize(128, dither=Image.Dither.NONE) for f, _ in fr]
     ims[0].save(DOCS / "whack-mockup.gif", save_all=True, append_images=ims[1:], duration=[t for _, t in fr], loop=0, optimize=True)
