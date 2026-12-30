@@ -11,7 +11,7 @@ board.html            게시판 목록  ?cat=분류&q=검색어&field=title|all|
 view.html             글 보기      ?no=글번호  (본문, 추천, 수정·삭제, 이전/다음글, 댓글)
 write.html            글쓰기·수정  ?cat=분류  /  ?edit=글번호
 about.html, guide.html  일반 서브 페이지 (서브비주얼 + LNB + 경로)
-games.html            놀이마당: 게임 목록 + 명예의 전당(최근 7일/역대)
+games.html            놀이마당: 게임 목록(접기·펼치기) + 명예의 전당(최근 7일/역대)
 game-sangso.html      미니게임 「상소문 받기」 (assets/js/game-sangso.js, 캔버스 240×320)
 game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바이버류 5분, 가로 384×216)
                       game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·효과음·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)

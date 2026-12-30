@@ -1,5 +1,5 @@
 /*
- * 놀이마당: 게임 목록 카드 + 게임별 명예의 전당(최근 7일 / 역대, 닉네임별 최고 점수 10위).
+ * 놀이마당: 게임 목록 카드(통째로 접기·펼치기) + 게임별 명예의 전당(최근 7일 / 역대, 닉네임별 최고 점수 10위).
  * 게임 목록은 config.js의 SITE.games에서 읽는다.
  */
 (function () {
@@ -14,13 +14,32 @@
   syncFrame();
   addEventListener("hashchange", syncFrame);
 
-  document.getElementById("game-cards").innerHTML = S.games.map((g) => `
+  const cards = document.getElementById("game-cards");
+  cards.innerHTML = S.games.map((g) => `
     <li>
       <a class="game-card" href="${g.href}">
         <img src="${g.thumb}" alt="" width="64" height="80">
         <div><strong>${esc(g.name)}</strong><p>${esc(g.desc)}</p><span class="btn primary">하러 가기</span></div>
       </a>
     </li>`).join("");
+
+  // ---- 게임 목록 접기·펼치기 ----
+  // 목록을 통째로 숨기고 제목줄만 남긴다. 접은 상태는 이 브라우저에 기억한다 (처음에는 펼침).
+  const FOLD_KEY = "games-folded";
+  const foldBtn = document.getElementById("list-fold");
+  function recall() { try { return localStorage.getItem(FOLD_KEY) === "1"; } catch (e) { return false; } }
+  function remember(folded) { try { localStorage.setItem(FOLD_KEY, folded ? "1" : "0"); } catch (e) { /* 무시 */ } }
+  function setFold(folded) {
+    cards.hidden = folded;
+    foldBtn.setAttribute("aria-expanded", String(!folded));
+    foldBtn.textContent = folded ? `펼치기 (${S.games.length})` : "접기";
+  }
+  setFold(recall());
+  foldBtn.addEventListener("click", () => {
+    const folded = !cards.hidden;
+    setFold(folded);
+    remember(folded);
+  });
 
   const boards = document.getElementById("hall-boards");
   function load(days) {
