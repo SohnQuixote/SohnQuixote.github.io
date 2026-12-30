@@ -20,7 +20,7 @@
   const N = {
     limit: 60,                 // 제한 시간
     stun: 0.4,                 // 틀리면 입력이 멈추는 시간
-    unit: [2, 3, 2, 3],        // 마디마다 되풀이되는 규칙의 길이
+    unit: [3, 3, 4, 4],        // 마디마다 되풀이되는 규칙의 길이 (세 고양이가 다 나와야 하므로 3 이상)
     raid: [0, 2, 2, 3],        // 마디마다 새치기하는 승호인 수
     hp: [0, 1, 2, 3],          // 그 승호인을 누르는 횟수
     last: 6,                   // 마지막 어명의 길이
@@ -80,9 +80,11 @@
   const rnd = (n) => Math.floor(Math.random() * n);
   function makeLine() {
     const units = [];
-    N.unit.forEach((n) => {                              // 한 종류만 나오는 규칙과 앞 마디와 같은 규칙은 뺀다
+    // 돌려 보면 같은 규칙인가 (설인흑 = 인흑설)
+    const same = (a, b) => a.length === b.length && a.some((_, i) => [...a.slice(i), ...a.slice(0, i)].join() === b.join());
+    N.unit.forEach((n) => {                              // 세 고양이가 모두 나오고, 앞 마디와 같은 규칙은 뺀다
       let u;
-      do u = Array.from({ length: n }, () => rnd(3)); while (new Set(u).size < 2 || (units.length && u.join() === units[units.length - 1].join()));
+      do u = Array.from({ length: n }, () => rnd(3)); while (new Set(u).size < 3 || (units.length && same(u, units[units.length - 1])));
       units.push(u);
     });
     const out = [];
@@ -96,9 +98,9 @@
         if (raid.has(p)) out.push({ type: "raider", hp: N.hp[m], max: N.hp[m] });
         else out.push({ type: "cat", k: u[i++ % u.length] });   // 승호인은 끼어들 뿐 규칙을 끊지 않는다
       }
-      // 어명 = 다음 마디의 규칙 (길이 2는 두 번 되풀이). 게임에서는 알리지 않는 비밀이다.
+      // 어명 = 다음 마디의 규칙. 게임에서는 알리지 않는 비밀이다.
       const next = units[m + 1];
-      out.push({ type: "duck", order: !next ? Array.from({ length: N.last }, () => rnd(3)) : next.length === 2 ? [...next, ...next] : [...next] });
+      out.push({ type: "duck", order: next ? [...next] : Array.from({ length: N.last }, () => rnd(3)) });
     });
     return out;
   }

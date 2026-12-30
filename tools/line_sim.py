@@ -12,7 +12,7 @@ import statistics as st
 
 LIMIT = 60                       # 제한 시간(초)
 STUN = 0.4                       # 틀리면 버튼이 멈추는 시간
-UNIT = [2, 3, 2, 3]              # 마디마다 되풀이되는 규칙의 길이
+UNIT = [3, 3, 4, 4]              # 마디마다 되풀이되는 규칙의 길이 (세 고양이가 다 나와야 하므로 3 이상)
 RAID = [0, 2, 2, 3]              # 마디마다 새치기하는 승호인 수
 HP = [0, 1, 2, 3]                # 그 승호인을 눌러야 하는 횟수
 LAST = 6                         # 마지막 어명의 길이
@@ -24,7 +24,7 @@ def make(rng):
     units = []
     for n in UNIT:
         u = [0]
-        while len(set(u)) < 2 or (units and u == units[-1]):        # 한 종류만 나오는 규칙과 앞 마디와 같은 규칙은 뺀다
+        while len(set(u)) < 3 or (units and u in [units[-1][i:] + units[-1][:i] for i in range(4)]):   # 세 고양이가 모두 나오고, 앞 마디와 (돌려 봐도) 다르게
             u = [rng.randrange(3) for _ in range(n)]
         units.append(u)
     line = []
@@ -40,7 +40,7 @@ def make(rng):
                 line.append(("승호인", HP[m]))
             else:
                 line.append(("고양이", units[m][i % UNIT[m]], i >= UNIT[m] * 2, m > 0)); i += 1
-        nxt = units[m + 1] * (2 if UNIT[m + 1] == 2 else 1) if m < 3 else [rng.randrange(3) for _ in range(LAST)]
+        nxt = units[m + 1] if m < 3 else [rng.randrange(3) for _ in range(LAST)]
         line.append(("덕돌아", nxt))
     return line
 
