@@ -20,15 +20,14 @@
   const N = {
     limit: 60,                 // 제한 시간
     stun: 0.4,                 // 틀리면 입력이 멈추는 시간
-    unit: [3, 3, 4, 4],        // 마디마다 되풀이되는 규칙의 길이 (세 고양이가 다 나와야 하므로 3 이상)
     raid: [0, 2, 2, 3],        // 마디마다 새치기하는 승호인 수
     hp: [0, 1, 2, 3],          // 그 승호인을 누르는 횟수
-    last: 6,                   // 마지막 어명의 길이
+    decree: [3, 4, 5, 6],      // 마디 끝 어명의 길이. 다음 마디의 첫 고양이들을 미리 알려 준다 (마지막은 무작위)
     forgive: 0.35,             // 승호인을 무찌른 직후 남은 연타는 벌하지 않는 시간
     slide: 0.13, leave: 0.38,  // 줄이 당겨지는 시간, 떠나는 시간 (보여 주기용)
     intro: 0.8, win: 1.3, lose: 1.3, lock: 0.6
   };
-  const PART = 10, TOTAL = N.unit.length * PART;
+  const PART = 10, TOTAL = N.raid.length * PART;
   // 완주 = 1000 + 남은 시간(0.01초마다 1점), 시간 초과 = 들여보낸 사람 × 10. config.js의 scoreText가 되돌린다.
   const toScore = (cs, passed) => (cs != null ? 1000 + Math.round(N.limit * 100) - cs : passed * 10);
 
@@ -56,7 +55,7 @@
   /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
 
   const { tune, ring } = C;
-  // 고양이마다 음이 달라서 되풀이되는 규칙이 가락으로 들린다
+  // 고양이마다 음이 달라서 소리로도 구별된다
   const meow = (f) => [{ f, to: f * 1.35, d: 0.07, w: "triangle", v: 0.2 }, { f: f * 1.35, to: f * 1.05, at: 0.07, d: 0.11, w: "triangle", v: 0.16 }];
   const SFX = {
     start: tune([392, 523, 659], 0.13, 0.12, "square", 0.07),
@@ -73,22 +72,23 @@
     lose: tune([392, 330, 262, 196], 0.16, 0.18, "triangle", 0.16)
   };
   const sfx = C.sfx(SFX);
-  const BEST = `best:${GAME}:${TOTAL}`;                   // 완주 최고 기록 (0.01초 단위 정수)
+  const BEST = `best:${GAME}:${TOTAL}:mix`;               // 줄 만드는 규칙이 바뀌면 끝 이름을 바꿔 새로 시작한다. 완주 최고 기록 (0.01초 단위 정수)
 
   /* ---------- 줄 만들기 (tools/line_sim.py의 make와 같은 규칙) ---------- */
 
   const rnd = (n) => Math.floor(Math.random() * n);
+  // 고양이 n마리를 섞는다. 세 종류가 고르게(차이 1마리 이하) 나오고, 같은 고양이가 셋 이상 이어지지 않는다.
+  // 되풀이되는 규칙은 없다.
+  function mixCats(n) {
+    const extra = rnd(3), sign = rnd(2) ? 1 : 2;          // 나누어떨어지지 않을 때 한 마리 더 나올 종류
+    const a = Array.from({ length: n }, (_, i) => (extra + i * sign) % 3);
+    do for (let i = n - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    while (a.some((k, i) => i > 1 && k === a[i - 1] && k === a[i - 2]) || a.every((k, i) => i < 3 || k === a[i - 3]));
+    return a;
+  }
   function makeLine() {
-    const units = [];
-    // 돌려 보면 같은 규칙인가 (설인흑 = 인흑설)
-    const same = (a, b) => a.length === b.length && a.some((_, i) => [...a.slice(i), ...a.slice(0, i)].join() === b.join());
-    N.unit.forEach((n) => {                              // 세 고양이가 모두 나오고, 앞 마디와 같은 규칙은 뺀다
-      let u;
-      do u = Array.from({ length: n }, () => rnd(3)); while (new Set(u).size < 3 || (units.length && same(u, units[units.length - 1])));
-      units.push(u);
-    });
-    const out = [];
-    units.forEach((u, m) => {
+    const cats = N.raid.map((r) => mixCats(PART - 1 - r)), out = [];
+    cats.forEach((c, m) => {
       const raid = new Set();
       while (raid.size < N.raid[m]) {                    // 마디의 첫 두 자리는 빼고, 승호인끼리 붙지 않게
         const p = 2 + rnd(PART - 3);
@@ -96,11 +96,10 @@
       }
       for (let p = 0, i = 0; p < PART - 1; p++) {
         if (raid.has(p)) out.push({ type: "raider", hp: N.hp[m], max: N.hp[m] });
-        else out.push({ type: "cat", k: u[i++ % u.length] });   // 승호인은 끼어들 뿐 규칙을 끊지 않는다
+        else out.push({ type: "cat", k: c[i++] });
       }
-      // 어명 = 다음 마디의 규칙. 게임에서는 알리지 않는 비밀이다.
-      const next = units[m + 1];
-      out.push({ type: "duck", order: next ? [...next] : Array.from({ length: N.last }, () => rnd(3)) });
+      // 어명 = 다음 마디에 올 첫 고양이들의 순서. 게임에서는 알리지 않는 비밀이다.
+      out.push({ type: "duck", order: (cats[m + 1] || mixCats(N.decree[m])).slice(0, N.decree[m]) });
     });
     return out;
   }
@@ -315,7 +314,7 @@
       if (front() && front().type === "duck") drawOrder(front().order);   // 어명은 하트에도 가리지 않게 맨 위에
     }
     // 마디 네 칸 (오른쪽 위는 버튼 자리라 비운다)
-    for (let i = 0; i < N.unit.length; i++) {
+    for (let i = 0; i < N.raid.length; i++) {
       const x = 8 + i * 50;
       box(x, 8, 47, 11, 2, INK);
       ctx.fillStyle = "#6a5254"; ctx.fillRect(x + 2, 10, 43, 7);
@@ -377,7 +376,7 @@
       <p class="game-reason"${won ? ' style="color:#ffe08a"' : ""}>${won ? `${TOTAL}명을 모두 들여보냈다!` : `시간 초과! ${TOTAL - at}명이 남았다`}</p>
       <h3>${result}${isBest ? ' <span class="badge new">최고 기록</span>' : ""}</h3>
       ${old && !isBest ? `<p class="game-best">내 최고 기록 <b>${sec(old)}</b></p>` : ""}
-      <ul class="line-splits">${N.unit.map((_, i) => `<li>${i * PART + 1}~${(i + 1) * PART}<b>${splits[i] != null ? (splits[i] - (splits[i - 1] || 0)).toFixed(2) : "–"}</b></li>`).join("")}</ul>
+      <ul class="line-splits">${N.raid.map((_, i) => `<li>${i * PART + 1}~${(i + 1) * PART}<b>${splits[i] != null ? (splits[i] - (splits[i - 1] || 0)).toFixed(2) : "–"}</b></li>`).join("")}</ul>
       <p class="game-stats">${total ? `틀린 횟수 ${total} · 가장 많이 틀린 상대: ${{ cat: "고양이", duck: "덕돌아", raider: "승호인" }[worst]} (${wrongs[worst]})` : "한 번도 틀리지 않았다!"}</p>
       ${C.submitHtml()}
       <div class="game-actions">

@@ -4,7 +4,7 @@
   python3 tools/line_sim.py
 
 봇: see = 처음 보는 얼굴을 알아보고 누르는 시간, know = 다음이 무엇인지 알 때 누르는 시간, miss = 잘못 누를 확률,
-learn = 규칙을 써먹는가(0 안 씀, 1 두 바퀴 보면 외움, 2 어명이 다음 마디의 규칙임을 앎).
+secret = 어명이 다음 고양이들의 순서임을 아는가.
 사람의 속도는 짐작한 값이다. 설정끼리 견주는 용도로만 본다.
 """
 import random
@@ -12,22 +12,25 @@ import statistics as st
 
 LIMIT = 60                       # 제한 시간(초)
 STUN = 0.4                       # 틀리면 버튼이 멈추는 시간
-UNIT = [3, 3, 4, 4]              # 마디마다 되풀이되는 규칙의 길이 (세 고양이가 다 나와야 하므로 3 이상)
+DECREE = [3, 4, 5, 6]            # 마디 끝 어명의 길이 = 다음 마디에서 미리 알 수 있는 고양이 수 (마지막은 무작위)
 RAID = [0, 2, 2, 3]              # 마디마다 새치기하는 승호인 수
 HP = [0, 1, 2, 3]                # 그 승호인을 눌러야 하는 횟수
-LAST = 6                         # 마지막 어명의 길이
 MOVE, TAP = 0.12, 0.17           # 손가락을 버튼에서 캐릭터로 옮기는 시간, 연타 간격
 
 
+def mix(rng, n):
+    """고양이 n마리: 세 종류가 고르게, 같은 고양이가 셋 이상 이어지지 않게, 되풀이 없이 섞는다."""
+    kinds = rng.sample(range(3), 3)
+    a = [kinds[i % 3] for i in range(n)]
+    while True:
+        rng.shuffle(a)
+        if not any(a[i] == a[i - 1] == a[i - 2] for i in range(2, n)) and any(a[i] != a[i - 3] for i in range(3, n)):
+            return a
+
+
 def make(rng):
-    """40명 줄을 만든다. 마디 = 고양이와 승호인 9명 + 덕돌아. 어명은 다음 마디의 규칙이다."""
-    units = []
-    for n in UNIT:
-        u = [0]
-        while len(set(u)) < 3 or (units and u in [units[-1][i:] + units[-1][:i] for i in range(4)]):   # 세 고양이가 모두 나오고, 앞 마디와 (돌려 봐도) 다르게
-            u = [rng.randrange(3) for _ in range(n)]
-        units.append(u)
-    line = []
+    """40명 줄을 만든다. 마디 = 고양이와 승호인 9명 + 덕돌아. 어명은 다음 마디의 첫 고양이들이다."""
+    cats, line = [mix(rng, 9 - r) for r in RAID], []
     for m in range(4):
         raid = set()
         while len(raid) < RAID[m]:                                   # 승호인끼리 붙지 않고, 마디 첫머리에는 안 나온다
@@ -39,19 +42,17 @@ def make(rng):
             if p in raid:
                 line.append(("승호인", HP[m]))
             else:
-                line.append(("고양이", units[m][i % UNIT[m]], i >= UNIT[m] * 2, m > 0)); i += 1
-        nxt = units[m + 1] if m < 3 else [rng.randrange(3) for _ in range(LAST)]
-        line.append(("덕돌아", nxt))
+                line.append(("고양이", cats[m][i], m > 0 and i < DECREE[m - 1])); i += 1
+        line.append(("덕돌아", (cats[m + 1] if m < 3 else mix(rng, DECREE[m]))[:DECREE[m]]))
     return line
 
 
-def play(rng, see, know, miss, learn):
+def play(rng, see, know, miss, secret):
     t, wrong, done = 0.0, 0, 0
     r = lambda v: v * rng.uniform(.8, 1.3)
     for who in make(rng):
         if who[0] == "고양이":
-            sure = (learn >= 1 and who[2]) or (learn == 2 and who[3])
-            t += r(know if sure else see)
+            t += r(know if secret and who[2] else see)
             while rng.random() < miss:
                 t += STUN + r(see * .6); wrong += 1
         elif who[0] == "승호인":
@@ -92,8 +93,8 @@ def mash(rng):
     return t, 0, done
 
 
-BOTS = [("처음 하는 사람", .80, .60, .10, 0), ("익숙한 사람", .52, .34, .05, 1), ("고수", .38, .20, .025, 1),
-        ("고수 + 어명의 비밀을 앎", .38, .20, .025, 2), ("실수 없는 봇", .30, .13, 0, 2)]
+BOTS = [("처음 하는 사람", .80, .60, .10, False), ("익숙한 사람", .52, .34, .05, False), ("고수", .38, .20, .025, False),
+        ("고수 + 어명의 비밀을 앎", .38, .20, .025, True), ("실수 없는 봇", .30, .13, 0, True)]
 
 if __name__ == "__main__":
     def show(name, runs):
