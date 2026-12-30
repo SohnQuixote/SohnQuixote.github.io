@@ -23,7 +23,7 @@ assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
 assets/js/editor.js   글쓰기 편집기 (Quill 2 리치 텍스트 + 마크다운 입력 단축키·붙여넣기)
 assets/js/wiki.js     글 보기를 위키 문서처럼: 목차, 문단 번호(1. 1.1.), 문단 접기, #s-1.2 바로가기
-assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍/푸터, 각진 SVG 아이콘, 비밀번호 창, 유틸
+assets/js/layout.js   공통 헤더/GNB/전체메뉴/모바일 서랍(대메뉴 접기·펼치기)/푸터, 각진 SVG 아이콘, 비밀번호 창, 유틸
 assets/js/home.js | board.js | view.js | write.js | games.js   페이지별 로직
 assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
