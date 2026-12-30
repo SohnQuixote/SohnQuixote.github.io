@@ -117,13 +117,17 @@
     if (!el) return;
     const path = location.pathname.split("/").pop() || "index.html";
 
-    const gnb = S.menu.map((m) => {
+    // 대메뉴마다 링크(PC용)와 접기 단추(모바일 서랍용)를 함께 그리고, 화면 폭에 따라 CSS가 하나만 보여 준다.
+    // 서랍은 모두 접힌 채로 시작하되, 지금 보는 페이지가 속한 대메뉴만 펼쳐 둔다 (.is-open).
+    const gnb = S.menu.map((m, i) => {
+      const here = [m].concat(m.children || []).some((x) => x.href.split(/[?#]/)[0] === path);
       const on = m.href.split("?")[0] === path ? " is-active" : "";
       const sub = (m.children || []).map((c) =>
         `<li><a href="${c.href}">${esc(c.label)}</a></li>`).join("");
-      return `<li class="gnb-item${on}">
+      return `<li class="gnb-item${on}${sub ? " has-sub" : ""}${here ? " is-open" : ""}">
           <a class="gnb-link" href="${m.href}">${esc(m.label)}</a>
-          ${sub ? `<ul class="gnb-sub">${sub}</ul>` : ""}
+          ${sub ? `<button class="gnb-fold" type="button" aria-expanded="${here}" aria-controls="gnb-sub-${i}">${esc(m.label)}</button>
+          <ul class="gnb-sub" id="gnb-sub-${i}">${sub}</ul>` : ""}
         </li>`;
     }).join("");
 
@@ -201,6 +205,12 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { setDrawer(false); panel.hidden = true; }
     });
+
+    // 서랍 안의 대메뉴 접기·펼치기. 여러 개를 함께 펼쳐 둘 수 있다.
+    el.querySelectorAll(".gnb-fold").forEach((b) => b.addEventListener("click", () => {
+      const open = b.closest(".gnb-item").classList.toggle("is-open");
+      b.setAttribute("aria-expanded", String(open));
+    }));
 
     // 검색창에 현재 검색어를 되살려 둔다.
     const q = qs("q");
