@@ -17,6 +17,7 @@ game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바�
                       game-survivor.js 규칙 · survivor-data.js 숫자 표 · survivor-art.js 도트 · game-core.js 게임 공통 도구(도트·효과음·등록 폼·휴대폰 조작·전체 화면, 두 게임 공용)
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
+game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 60초 + 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
@@ -38,12 +39,13 @@ supabase/migrate-003-scores.sql      놀이마당 점수판 (scores 테이블, t
 supabase/migrate-004-survivor.sql    점수판에 덕돌아 서바이버(survivor, 최대 30000점) 추가 (003 다음에 실행)
 supabase/migrate-005-duckman.sql     점수판에 덕맨(duckman, 최대 20000점) 추가 (004 내용 포함)
 supabase/migrate-006-duckman-max.sql 덕맨 최대 점수 35000점으로 (005 다음에 실행)
+supabase/migrate-007-whack.sql       점수판에 승호인 잡기(whack, 최대 250점) 추가 (005·006 내용 포함)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
 docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
 docs/GAME-DUCKMAN.md    「덕맨」 기획·결정·숫자·난이도 기록 (데모 개발함)
-docs/GAME-WHACK.md      「승호인 잡기」 기획안과 도트 시안 (두더지 잡기, 개발 전)
+docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
