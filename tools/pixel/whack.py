@@ -37,7 +37,7 @@ BLUE = dict(D=(127, 147, 181), d=(90, 107, 140), w=(201, 211, 230), O=(122, 106,
 GOLD = dict(D=(250, 204, 74), d=(206, 146, 36), w=(255, 240, 170), O=(255, 226, 110), o=(214, 158, 44),
             c=(255, 255, 255), R=(226, 150, 34), W=(255, 244, 200), U=(240, 186, 62), u=(190, 130, 34),
             m=(224, 122, 136), M=(138, 44, 58))
-BOSS_HP = 20                          # 토후 체력(칠 횟수). tools/whack_sim.py와 같은 값
+BOSS_HP = 30                          # 토후 체력(칠 횟수). tools/whack_sim.py와 같은 값
 CHARS = ["승호인", "골든 승호인", "덕돌아", "가짜 임금"]
 ITEMS = ["징", "모래시계", "석빙고 얼음", "황금 망치"]
 
@@ -632,7 +632,7 @@ def main():
     still = scene(A, {0: (0, 1, 1), 1: ("shake", 1, 0), 2: (1, 1, 1), 4: (0, 2, .72), 5: ("i2", 1, 1), 6: (2, 1, 1), 8: (3, 1, 1)},
                   37, 24, ham=(4, 1, 0), pops=[(4, "+1", (255, 255, 255), 0)])
     grow(still, 3).convert("RGB").save(DOCS / "whack-mockup.png")
-    grow(boss_scene(A, 0, 1, 14, 98, 4, down=0, msg="마구 쳐라!"), 3).convert("RGB").save(DOCS / "whack-boss.png")
+    grow(boss_scene(A, 0, 1, 21, 98, 4, down=0, msg="마구 쳐라!"), 3).convert("RGB").save(DOCS / "whack-boss.png")
     fr = mock_frames(A)
     ims = [grow(f, 2).convert("RGB").quantize(128, dither=Image.Dither.NONE) for f, _ in fr]
     ims[0].save(DOCS / "whack-mockup.gif", save_all=True, append_images=ims[1:], duration=[t for _, t in fr], loop=0, optimize=True)

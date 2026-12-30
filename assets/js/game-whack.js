@@ -27,7 +27,8 @@
     lid: 0.22, down: 0.15, hit: 0.3,
     stuck: 0.35, forgive: 0.3,                           // 헛손질하면 망치가 멈추는 시간, 방금 닫힌 독은 봐주는 시간
     extra: 3, freeze: 3, double: 5,                      // 모래시계, 얼음, 황금 망치
-    boss: { time: 5, hp: 20, step: 5, bonus: 10, maxRate: 12 },   // 5번마다 +1, 항복 +10, 1초에 12번까지만 센다
+    duckTime: 2,                                         // 덕돌아를 때리면 줄어드는 시간
+    boss: { time: 5, hp: 30, step: 5, bonus: 10, maxRate: 12 },   // 5번마다 +1, 항복 +10, 1초에 12번까지만 센다
     cut: 1.25, intro: 0.7, win: 1.9, lose: 1.5, lock: 0.7         // lock: 결과 창이 뜬 직후 연타로 눌리지 않게
   };
   // 이 숫자로 낼 수 있는 점수는 170점 안팎. 올리면 서버 최대 점수(submit_score, 250)도 함께 본다.
@@ -79,6 +80,7 @@
   const sfx = C.sfx(SFX);
 
   const BEST = `best:${GAME}:${N.length}`;                // 한 판 길이가 바뀌면 최고 기록을 새로 시작한다
+  const BEST_KILL = `best:${GAME}-boss:${N.boss.hp}`;      // 토후 체력이 바뀌면 토벌 기록도 새로
 
   /* ---------- 상태 ---------- */
 
@@ -86,6 +88,7 @@
   let scene, sceneT;                                     // 장면과 그 장면에서 흐른 시간
   let cells, closedAt, score, clock, end, nextSpawn, bag, kings, drops;   // clock = 흐른 시간, end = 끝나는 시각(모래시계로 늘어난다)
   let frozenT, doubleT, stuckT, swing, floats, shakeT, animT, sayT, count, boss;
+  let lossT;                                             // 시간이 깎였을 때 시간 막대가 번쩍이는 동안
   let level, beatT;                                      // 지금 구간(0~3), 다음 박동까지 남은 시간
 
   function newGame() {
@@ -93,7 +96,7 @@
     score = 0; clock = 0; end = N.length; nextSpawn = 0.5; bag = [];
     kings = [...N.kingAt]; drops = shuffle([...ITEMS]);  // 네 가지가 순서만 바뀌어 한 번씩
     frozenT = doubleT = stuckT = shakeT = animT = sayT = 0;
-    swing = null; floats = []; level = 0; beatT = 0;
+    swing = null; floats = []; level = 0; beatT = 0; lossT = 0;
     count = { soldier: 0, gold: 0, king: 0, duck: 0, miss: 0 };
     boss = { hp: N.boss.hp, t: 0, taps: [], hurt: 0, time: null };
     setScene("intro"); say("준비!");
@@ -191,7 +194,10 @@
     if (e.phase !== "up") return;                        // 뚜껑이 들썩일 때 치는 것도 봐준다
     if (e.kind === "item") { cells[n] = null; closedAt[n] = clock; useItem(e.item); return; }
     gain(e.kind, n); knock(e);
-    if (e.kind === "duck") { sfx("duck"); say("무엄하다!", 0.8); shakeT = 0.25; }
+    if (e.kind === "duck") {                             // 시간도 깎는다. 5초 아래로 남으면 바로 토후 차례가 된다 (step)
+      end -= N.duckTime; lossT = 0.6;
+      sfx("duck"); say(`무엄하다! 시간 −${N.duckTime}초`, 0.9); shakeT = 0.25;
+    }
     else if (e.kind === "king") { e.drop = drops.pop(); sfx("king"); say("들켰다!", 0.8); }
     else sfx(e.kind === "gold" ? "gold" : "hit");
   }
@@ -233,7 +239,7 @@
     animT += dt; sceneT += dt;
     if (sayT > 0 && (sayT -= dt) <= 0) say("");
     if (swing && (swing.t += dt) > 0.16) swing = null;
-    shakeT = Math.max(0, shakeT - dt);
+    shakeT = Math.max(0, shakeT - dt); lossT = Math.max(0, lossT - dt);
     floats.forEach((f) => { f.t += dt; });
     floats = floats.filter((f) => f.t < 0.7);
 
@@ -402,7 +408,7 @@
     // 남은 시간 막대 (오른쪽 위는 버튼 자리라 비운다)
     const t = left(), hot = t <= N.boss.time + 0.01;
     ctx.fillStyle = "#1b1420"; ctx.fillRect(6, 7, 132, 9);
-    ctx.fillStyle = "#5a4240"; ctx.fillRect(8, 9, 128, 5);
+    ctx.fillStyle = lossT > 0 && Math.floor(lossT * 12) % 2 ? "#ffffff" : "#5a4240"; ctx.fillRect(8, 9, 128, 5);
     ctx.fillStyle = hot ? "#d63034" : "#eab842"; ctx.fillRect(8, 9, Math.round(128 * Math.min(1, t / N.length)), 5);
     // 켜진 아이템
     let x = 6;
@@ -430,7 +436,7 @@
   let lockUntil = 0;                                     // 이때까지는 창의 버튼과 Space가 먹지 않는다
   function show(html) { overlay.innerHTML = html; overlay.hidden = false; overlay.scrollTop = 0; }
   const best = () => Number(C.recall(BEST) || 0);
-  const bestKill = () => Number(C.recall("best:whack-boss") || 0);   // 토후 최단 토벌 시간(초). 0이면 기록 없음
+  const bestKill = () => Number(C.recall(BEST_KILL) || 0);   // 토후 최단 토벌 시간(초). 0이면 기록 없음
   const face = (row, label) => `<li><i class="whack-face" style="--r:${row}"></i>${label}</li>`;
 
   function ready() {
@@ -439,7 +445,7 @@
     show(`
       <h3>${NAME}</h3>
       <ul class="whack-faces">
-        ${face(0, "승호인<b>+1</b>")}${face(1, "골든<b>+3</b>")}${face(3, "가짜 임금<b>+2 · 아이템</b>")}${face(2, "덕돌아<b class='is-bad'>−5</b>")}
+        ${face(0, "승호인<b>+1</b>")}${face(1, "골든<b>+3</b>")}${face(3, "가짜 임금<b>+2 · 아이템</b>")}${face(2, `덕돌아<b class="is-bad">−5 · −${N.duckTime}초</b>`)}
       </ul>
       <ul class="game-rules">
         <li>${N.length}초 동안 장독에서 나오는 <b>승호인</b>을 누른다</li>
@@ -466,7 +472,7 @@
     const isBest = score > best();
     if (isBest) C.remember(BEST, String(score));
     const kill = boss.time, old = bestKill(), fastest = kill != null && (!old || kill < old);
-    if (fastest) C.remember("best:whack-boss", kill.toFixed(3));
+    if (fastest) C.remember(BEST_KILL, kill.toFixed(3));
     const badge = ' <span class="badge new">최고 기록</span>';
     show(`
       <p class="game-reason"${kill != null ? ' style="color:#ffe08a"' : ""}>${kill != null ? "승호인 토후를 토벌했다!" : `토후를 놓쳤다! 남은 체력 ${boss.hp}`}</p>
