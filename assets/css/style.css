@@ -604,12 +604,25 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hall-list li em { font-style: normal; font-weight: 800; color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
 .hall-list li time { font-size: 12px; color: var(--text-3); width: 72px; text-align: right; }
 .hall-list li.empty, .hall-list li.error { color: var(--text-3); justify-content: center; border: 0; padding: 18px 0; }
-.game-cards { display: grid; gap: 14px; margin: 18px 0 34px; }
-.game-card { display: flex; gap: 18px; align-items: center; padding: 16px 18px; border: 2px solid var(--ink); box-shadow: var(--shadow); background: var(--paper); }
+.game-list-head { margin-top: 18px; }
+.fold-all { border: 2px solid var(--ink); background: #fff; padding: 5px 14px; font-size: 13px; color: var(--ink); }
+.fold-all:hover { color: var(--red); border-color: var(--red); }
+.game-cards { display: grid; gap: 14px; margin: 0 0 34px; }
+.game-card { display: flex; align-items: stretch; border: 2px solid var(--ink); box-shadow: var(--shadow); background: var(--paper); }
+.game-card-link { flex: 1; min-width: 0; display: flex; gap: 18px; align-items: center; padding: 16px 0 16px 18px; }
 .game-card img { image-rendering: pixelated; flex: none; background: #0b1630; padding: 6px; }
 .game-card strong { font-size: 20px; color: var(--ink); font-family: var(--font-head); }
 .game-card p { margin: 4px 0 10px; color: var(--text-2); font-size: 14px; }
 .game-card:hover { transform: translate(-1px, -1px); }
+/* 접기 단추: 카드 오른쪽 끝을 위아래로 꽉 채워 휴대폰에서도 누르기 쉽게 한다 */
+.game-fold { flex: none; width: 48px; border: 0; background: none; color: var(--text-3); position: relative; }
+.game-fold::before { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -3px 0 0 -6px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
+.game-fold[aria-expanded="false"]::before { margin-top: -8px; transform: rotate(225deg); }
+.game-fold:hover { color: var(--red); }
+.game-card.is-folded .game-card-link { gap: 12px; padding: 8px 0 8px 12px; }
+.game-card.is-folded img { width: 32px; height: 40px; padding: 3px; }
+.game-card.is-folded strong { font-size: 17px; }
+.game-card.is-folded p, .game-card.is-folded .btn { display: none; }
 .hall { scroll-margin-top: 20px; }
 .hall .section-title { display: flex; justify-content: space-between; align-items: center; }
 .hall-tabs { display: flex; }
