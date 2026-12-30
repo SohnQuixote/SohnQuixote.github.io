@@ -52,6 +52,7 @@
   - 명예의 전당에 올리려면 `supabase/migrate-004-survivor.sql` 실행 필요
 - [x] 「덕맨」 데모 (팩맨 오마주, 맵 한 장 = 한 판) → `game-duckman.html`, 기획·숫자 `docs/GAME-DUCKMAN.md`
   - 명예의 전당에 올리려면 `supabase/migrate-005-duckman.sql` 실행 필요
+- [ ] 「승호인 잡기」 기획·도트 시안 (두더지 잡기, 60초) → `docs/GAME-WHACK.md` (개발 전, 8장 결정 대기)
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)
