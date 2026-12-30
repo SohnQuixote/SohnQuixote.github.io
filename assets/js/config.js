@@ -48,6 +48,7 @@ window.SITE = {
         { label: "덕돌아 서바이버", href: "game-survivor.html" },
         { label: "덕맨", href: "game-duckman.html" },
         { label: "승호인 잡기", href: "game-whack.html" },
+        { label: "뚝벤스보른", href: "game-line.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -69,7 +70,7 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
-  // 놀이마당 게임. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
+  // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
       slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
@@ -90,6 +91,13 @@ window.SITE = {
       slug: "whack", name: "승호인 잡기", href: "game-whack.html",
       desc: "장독대에 숨어든 승호인을 40초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
       thumb: "assets/img/pixel/whack-thumb.png"
+    },
+    {
+      slug: "line", name: "뚝벤스보른", href: "game-line.html",
+      desc: "궁궐 앞에 늘어선 40명을 가장 빨리 들여보내라. 고양이는 같은 버튼, 덕돌아는 어명대로, 새치기하는 승호인은 직접 눌러 무찌른다! (데모)",
+      thumb: "assets/img/pixel/line-thumb.png",
+      // 점수판에는 점수(높을수록 위)로 저장하고, 보여 줄 때 시간으로 되돌린다. 식은 game-line.js의 toScore와 짝이다.
+      scoreText: (n) => (n >= 1000 ? ((7000 - n) / 100).toFixed(2) + "초" : Math.floor(n / 10) + "명")
     }
   ],
 

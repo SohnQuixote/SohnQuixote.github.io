@@ -1,5 +1,5 @@
 """
-「줄을 서시오」(가칭) 숫자를 정하는 모의실험. 규칙 설명: docs/GAME-LINE.md
+「뚝벤스보른」 숫자를 정하는 모의실험. 규칙 설명: docs/GAME-LINE.md
 
   python3 tools/line_sim.py
 

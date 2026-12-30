@@ -18,6 +18,7 @@ game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바�
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
+game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
@@ -31,9 +32,9 @@ assets/img/pixel/     덕돌아 도트 (portrait 32×40, sprite 24×30×4프레�
 tools/pixel/duckdol.py  도트 원본(글자 지도) → PNG 생성 스크립트 (배포되지 않음)
 tools/pixel/duckman.py  덕맨 도트 원본: 캐릭터·아이템·맵 → PNG, 길 정보 → duckman-map.js, 미로 검사 포함
 tools/pixel/whack.py    승호인 잡기 도트 원본: 캐릭터·아이템·장독·배경 → PNG, 시안 GIF
-tools/pixel/line.py     줄을 서시오 도트 원본: 승호인 전신·고양이 셋·덕돌아 → PNG, 시안 GIF (linekit.py는 그리기 도구, src/는 첨부 일러. numpy 필요)
+tools/pixel/line.py     뚝벤스보른 도트 원본: 승호인 전신·고양이 셋·덕돌아 → PNG, 시안 GIF (linekit.py는 그리기 도구, src/는 첨부 일러. numpy 필요)
 tools/whack_sim.py      승호인 잡기 난이도 모의실험 (숫자 표를 고친 뒤 실행해 점수 분포 확인)
-tools/line_sim.py       줄을 서시오 난이도 모의실험 (완주 시간, 마구 누르기 확인)
+tools/line_sim.py       뚝벤스보른 난이도 모의실험 (완주 시간, 마구 누르기 확인)
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
@@ -42,13 +43,14 @@ supabase/migrate-004-survivor.sql    점수판에 덕돌아 서바이버(survivo
 supabase/migrate-005-duckman.sql     점수판에 덕맨(duckman, 최대 20000점) 추가 (004 내용 포함)
 supabase/migrate-006-duckman-max.sql 덕맨 최대 점수 35000점으로 (005 다음에 실행)
 supabase/migrate-007-whack.sql       점수판에 승호인 잡기(whack, 최대 250점) 추가 (005·006 내용 포함)
+supabase/migrate-008-line.sql        점수판에 뚝벤스보른(line, 최대 6000점 = 10초 완주) 추가 (005~007 내용 포함)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
 docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
 docs/GAME-DUCKMAN.md    「덕맨」 기획·결정·숫자·난이도 기록 (데모 개발함)
 docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실험 기록 (데모 개발함)
-docs/GAME-LINE.md       「줄을 서시오」(가칭) 기획안·모의실험 (개발 전, 정할 것 있음)
+docs/GAME-LINE.md       「뚝벤스보른」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```

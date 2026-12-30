@@ -1,11 +1,12 @@
 """
-놀이마당 「줄을 서시오」(가칭) 도트 원본. 기획 문서: docs/GAME-LINE.md
+놀이마당 「뚝벤스보른」 도트 원본. 기획 문서: docs/GAME-LINE.md
 
   python3 tools/pixel/line.py
   → assets/img/pixel/line-seungho.png  176×244 칸 × 4 (새치기·약올리기·맞음·어질어질)
-  → assets/img/pixel/line-cats.png     160×244 칸, 가로 2(기본·웃음) × 세로 3(CATS 순서)
-  → assets/img/pixel/line-duck.png     160×244 덕돌아
+  → assets/img/pixel/line-cats.png     160×244 칸, 가로 3(기본·웃음·삐짐) × 세로 3(CATS 순서)
+  → assets/img/pixel/line-duck.png     160×244 칸 × 3 (덕돌아 기본·흐뭇·버럭)
   → assets/img/pixel/line-icons.png    28×26 칸 × 3 (버튼·어명에 쓰는 고양이 얼굴)
+  → assets/img/pixel/line-bg.png       360×480 배경, line-thumb.png 32×40 목록 그림
   → docs/line-sheet.png, docs/line-seungho.png, docs/line-mockup.png, docs/line-mockup.gif  기획 확인용 (배포 안 됨)
 
 흰 고양이와 덕돌아는 손키호테의 첨부 일러(tools/pixel/src/)를 1/6로 줄인 것이다.
@@ -184,8 +185,9 @@ def cell(im, w, dx=0):
     return out
 
 
-def cat(base, kind, happy):
-    """kind 0 설기(첨부 일러 그대로) / 1 인절미(치즈색, 전모) / 2 흑임자(검정, 큰 댕기). happy = 눈웃음"""
+def cat(base, kind, mood):
+    """kind 0 설기(첨부 일러 그대로) / 1 인절미(치즈색, 전모) / 2 흑임자(검정, 큰 댕기). mood 0 기본, 1 눈웃음, 2 삐짐"""
+    happy = mood > 0                                # 눈을 새로 그리는 표정
     c = Canvas(CWID, CELL, INK)
     c.a = np.array(cell(base, CWID))
     a = c.a
@@ -204,7 +206,7 @@ def cat(base, kind, happy):
     fur = on & ~dark & ~blue & ~cream & ~pink & ~collar & (yy < 170) & ~(eyes & (b > r + 8))
     glint = eyes & (rgb.min(2) > 251)
     fur &= ~glint
-    if happy:                                       # 눈을 털색으로 덮고 ∩ 모양 눈웃음
+    if happy:                                       # 눈을 털색으로 덮는다. 새 눈은 아래에서 그린다
         cover = np.zeros_like(on)
         for x0, x1 in ((24, 50), (63, 90)):
             cover |= (xx >= x0) & (xx <= x1) & (yy >= 58) & (yy <= 79)
@@ -221,8 +223,17 @@ def cat(base, kind, happy):
             a[iris, :3] = tone(a[iris][:, :3], [None, [(70, 84, 30), (106, 140, 50), (158, 196, 84)], [(150, 88, 20), (222, 156, 40), (255, 214, 92)]][kind])
     P = lambda pts: [(x + ox, y + oy) for x, y in pts]
     if happy:
-        for pts in ([(24, 72), (30, 64), (37, 62), (44, 64), (49, 72)], [(64, 72), (69, 64), (76, 62), (83, 64), (89, 72)]):
-            c.fill(c.stroke(P(pts), 3), INK if kind < 2 else (24, 12, 20))
+        line = INK if kind < 2 else (24, 12, 20)
+        if mood == 1:                               # ∩ 모양 눈웃음
+            for pts in ([(24, 72), (30, 64), (37, 62), (44, 64), (49, 72)], [(64, 72), (69, 64), (76, 62), (83, 64), (89, 72)]):
+                c.fill(c.stroke(P(pts), 3), line)
+        else:                                       # 삐짐: 치켜 올라간 눈썹, 옆으로 흘긴 반쯤 감은 눈
+            for s in (1, -1):
+                X = lambda x: 56.5 + s * x
+                c.fill(c.poly(P([(X(8), 68), (X(32), 62), (X(32), 67), (X(29), 76), (X(13), 77)])), line)
+                c.fill(c.poly(P([(X(12), 71), (X(29), 68), (X(27), 74), (X(14), 75)])), (255, 255, 255))
+                x = 56.5 + s * 20 - 4
+                c.fill(c.poly(P([(x - 4, 69), (x + 3, 69), (x + 3, 76), (x - 4, 76)])), line)
         for x in (20, 86):
             c.fill(fur & c.oval(x + ox, 76 + oy, x + 11 + ox, 82 + oy), (250, 160, 164))
     if kind == 1:                                   # 줄무늬와 전모(꽃 달린 넓은 갓)
@@ -247,6 +258,29 @@ def cat(base, kind, happy):
                     (c.stroke(Q([(s * 15, -9), (s * 28, -16)]), 3, curve=False), (240, 112, 116))])
         c.part(c.blob(Q([(-8, -7), (0, -10), (8, -7), (9, 3), (6, 9), (-6, 9), (-9, 3)])), (234, 184, 66), [(c.blob(Q([(-5, -6), (0, -7), (0, 0), (-5, 0)])), (255, 236, 160))])
     return c.image()
+
+
+def duck_moods(base):
+    """덕돌아 세 표정: 0 첨부 일러 그대로, 1 흐뭇(웃는 입), 2 버럭(벌린 입, 화난 표시)"""
+    out = []
+    for mood in range(3):
+        c = Canvas(CWID, CELL, (36, 14, 14))
+        c.a = np.array(cell(base, CWID))
+        ox, oy = (CWID - base.width) // 2, CELL - base.height
+        P = lambda pts: [(x + ox, y + oy) for x, y in pts]
+        if mood:
+            c.fill(c.poly(P([(47, 100), (71, 100), (71, 108), (47, 108)])), (247, 217, 184))
+        if mood == 1:
+            c.fill(c.stroke(P([(48, 100), (53, 104), (59, 101), (65, 104), (70, 100)]), 2), c.ink)
+            for x in (30, 80):
+                c.fill(c.oval(x + ox, 93 + oy, x + 9 + ox, 99 + oy), (240, 158, 140))
+        if mood == 2:
+            c.part(c.blob(P([(49, 107), (53, 101), (59, 100), (65, 101), (69, 107), (64, 110), (54, 110)])), (130, 30, 36), [(c.poly(P([(52, 99), (66, 99), (65, 103), (53, 103)])), (255, 255, 255))], edge=1)
+            for sx in (1, -1):                      # 화난 표시: 가운데를 등진 ㄱ자 네 개
+                for sy in (1, -1):
+                    c.fill(c.stroke(P([(108 + sx * 3, 46 + sy * 9), (108 + sx * 3, 46 + sy * 3), (108 + sx * 9, 46 + sy * 3)]), 3, curve=False), (226, 40, 46))
+        out.append(c.image())
+    return out
 
 
 def icon(kind):
@@ -439,11 +473,16 @@ def strip(rows):
 def main():
     white = shrink(SRC / "line-cat.jpg", 6, 28, INK, seeds=[(800, 860), (585, 1270)])
     duck = shrink(SRC / "line-duck.jpg", 6, 40, (36, 14, 14))
-    A = dict(bg=background(), cat=[[cat(white, k, h) for h in (False, True)] for k in range(3)], duck=cell(duck, CWID),
+    A = dict(bg=background(), cat=[[cat(white, k, h) for h in range(3)] for k in range(3)], duck=cell(duck, CWID), ducks=duck_moods(duck),
              seungho=[seungho(i) for i in range(4)], icon=[icon(i) for i in range(3)])
     strip([A["seungho"]]).save(OUT / "line-seungho.png", optimize=True)
     strip(A["cat"]).save(OUT / "line-cats.png", optimize=True)
-    A["duck"].save(OUT / "line-duck.png", optimize=True)
+    strip([A["ducks"]]).save(OUT / "line-duck.png", optimize=True)
+    A["bg"].convert("RGB").save(OUT / "line-bg.png", optimize=True)
+    th = Image.new("RGBA", (32, 40), (190, 92, 72, 255))
+    for k, x, y in ((2, 4, 0), (1, 0, 6), (0, 2, 14)):
+        th.alpha_composite(A["icon"][k], (x, y))
+    th.convert("RGB").save(OUT / "line-thumb.png")
     strip([A["icon"]]).save(OUT / "line-icons.png", optimize=True)
     s = sheet(A); s.resize((s.width * 2, s.height * 2), 0).save(DOCS / "line-sheet.png", optimize=True)
     solo = Image.new("RGB", (SW * 4, SH + 8), (222, 200, 160))

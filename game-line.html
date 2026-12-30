@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>뚝벤스보른 | DuckDol.Wiki</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2>뚝벤스보른</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <div class="game-wrap">
+        <div class="game-stage line-stage">
+          <div class="game-hud" aria-live="off">
+            <span>남은 줄 <b id="hud-left">40</b>명</span>
+            <span>시간 <b id="hud-time">0.00</b>초</span>
+          </div>
+          <div class="game-screen">
+            <canvas id="game" tabindex="0" aria-label="뚝벤스보른 게임 화면"></canvas>
+            <div class="surv-banner" id="line-banner" hidden></div>
+            <div class="game-overlay" id="game-overlay" hidden></div>
+          </div>
+          <p class="game-help">조작: 아래 고양이 버튼 (키보드 A·S·D 또는 ←·↓·→), 승호인은 직접 누르기 (키보드 Space) · 멈춤: Esc 또는 P · 소리: M</p>
+        </div>
+
+        <aside class="aside-box game-hall">
+          <h3>명예의 전당 <small>최근 7일</small></h3>
+          <ol class="hall-list" id="hall-list"><li class="empty">불러오는 중…</li></ol>
+          <a class="more" href="games.html#hall">전체 순위 보기 +</a>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/game-core.js"></script>
+  <script src="assets/js/game-line.js"></script>
+</body>
+</html>
