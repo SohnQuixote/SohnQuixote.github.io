@@ -28,10 +28,10 @@ COLS, ROWS = (44, 120, 196), (152, 230, 308)   # 독의 가운데 x, 바닥 y
 FONT = "/usr/share/fonts/opentype/unifont/unifont.otf"
 
 INK = (27, 20, 32)
-BLUE = dict(D=(127, 147, 181), d=(90, 107, 140), w=(201, 211, 230), O=(122, 106, 58), o=(90, 78, 46),
+BLUE = dict(L=(156, 175, 206), D=(127, 147, 181), d=(90, 107, 140), w=(201, 211, 230), O=(122, 106, 58), o=(90, 78, 46),
             c=(240, 230, 184), R=(184, 40, 46), W=(239, 233, 220), U=(201, 180, 138), u=(154, 134, 98),
             m=(224, 122, 136), M=(138, 44, 58))
-GOLD = dict(D=(250, 204, 74), d=(206, 146, 36), w=(255, 240, 170), O=(255, 226, 110), o=(214, 158, 44),
+GOLD = dict(L=(255, 226, 118), D=(250, 204, 74), d=(206, 146, 36), w=(255, 240, 170), O=(255, 226, 110), o=(214, 158, 44),
             c=(255, 255, 255), R=(226, 150, 34), W=(255, 244, 200), U=(240, 186, 62), u=(190, 130, 34),
             m=(224, 122, 136), M=(138, 44, 58))
 CHARS = ["승호인", "골든 승호인", "덕돌아", "가짜 임금"]
@@ -74,58 +74,70 @@ def cross(d, x, y, col=INK):
 
 
 def dolphin(frame, c, king=False):
-    """오른쪽을 보는 승호인. frame 0 빼꼼(입 다묾), 1 외침, 2 맞음. king이면 익선관과 안경으로 변장."""
+    """정면을 보는 승호인. frame 0 빼꼼(입 다묾), 1 외침, 2 맞음. king이면 익선관과 안경으로 변장.
+    왼쪽 절반만 신경 써서 그리고 마지막에 좌우로 뒤집어 붙인다 (가운데는 x 17과 18 사이)."""
     im, d = blank(CW, CH)
-    # 군복과 멜빵
-    d.polygon([(4, 39), (5, 31), (10, 27), (23, 27), (28, 31), (29, 39)], c["U"])
-    d.rectangle((4, 34, 7, 39), c["u"])
-    d.line((21, 29, 11, 39), c["o"], 2)
-    # 머리와 배
-    d.ellipse((4, 7, 27, 28), c["D"])
-    d.chord((7, 13, 27, 28), 5, 160, c["w"])
-    d.rectangle((4, 13, 6, 22), c["d"])
-    # 주둥이
-    if frame == 1:
-        d.polygon([(23, 17), (31, 19), (29, 26), (21, 25)], c["M"])
-        d.polygon([(24, 22), (30, 23), (28, 25), (22, 25)], c["m"])
-        d.polygon([(22, 12), (28, 13), (34, 15), (34, 18), (23, 18)], c["D"])
-        d.line((24, 18, 33, 18), c["w"])
-        d.polygon([(19, 24), (31, 26), (30, 28), (20, 28)], c["w"])
-    else:
-        d.polygon([(22, 13), (28, 14), (34, 17), (34, 20), (30, 22), (21, 23)], c["D"])
-        d.polygon([(21, 21), (33, 20), (30, 23), (21, 24)], c["w"])
-        d.line((21, 20, 33, 20), INK); d.point((20, 19), INK)      # 돌고래 특유의 올라간 입꼬리
-        if frame == 2:                                           # 삐죽 나온 혀
-            d.rectangle((28, 21, 30, 24), c["m"])
-    # 눈
-    if frame == 2:
-        cross(d, 18, 13)
-    else:
-        d.rectangle((19, 14, 21, 17), INK)
-        d.point((19, 14), (255, 255, 255))
-        d.line((17, 12, 21, 13), c["d"])                         # 부릅뜬 눈썹
+    # 군복, 멜빵
+    d.polygon([(5, 39), (5, 33), (10, 28), (18, 27), (18, 39)], c["U"])
+    d.rectangle((5, 35, 7, 39), c["u"])
+    d.line((11, 29, 14, 39), c["o"], 2)
+    # 머리: 이마가 둥글고 볼 아래가 밝다
+    d.ellipse((5, 5, 30, 29), c["D"])
+    d.rectangle((5, 13, 6, 21), c["d"])
+    d.chord((8, 16, 27, 29), 0, 180, c["w"])
     # 체크 두건
-    for y in range(25, 31):
-        for x in range(5 + (y > 28), 25 - (y > 28)):
+    for y in range(27, 32):
+        for x in range(8 - (y > 28), 18):
             d.point((x, y), c["R"] if (x // 2 + y // 2) % 2 else c["W"])
+    # 눈: 돌고래답게 얼굴 양옆에 멀리
+    if frame == 2:
+        cross(d, 6, 14)
+    else:
+        d.rectangle((7, 14, 9, 17), INK)
+        d.point((8, 14), (255, 255, 255))
+        d.line((7, 12, 11, 14), c["d"])                          # 부릅뜬 눈썹
+    # 앞으로 튀어나온 주둥이: 몸보다 밝은 색(L)에 어두운 테두리(d)로 볼록하게
+    if frame == 1:
+        d.ellipse((12, 18, 23, 31), INK)
+        d.ellipse((13, 19, 22, 30), c["w"])                      # 아래턱
+        d.ellipse((14, 18, 21, 28), c["M"])
+        d.ellipse((15, 24, 20, 28), c["m"])
+        d.rounded_rectangle((11, 14, 24, 21), 3, c["d"])
+        d.rounded_rectangle((12, 14, 23, 20), 3, c["L"])         # 위턱
+        d.line((13, 21, 22, 21), INK)
+        d.line((14, 22, 21, 22), (255, 255, 255))                # 잔니
+    else:
+        d.ellipse((10, 14, 25, 27), c["d"])
+        d.ellipse((11, 14, 24, 26), c["w"])
+        d.chord((11, 14, 24, 27), 180, 360, c["L"])
+        d.rectangle((11, 20, 24, 21), c["L"])
+        d.line((10, 20, 12, 22), INK); d.line((12, 22, 18, 22), INK)   # 올라간 입꼬리
+    d.line((15, 15, 18, 15), c["w"])                             # 주둥이 윗면 윤기
+    half = im.crop((0, 0, 18, CH))
+    im.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (18, 0))
+    d = ImageDraw.Draw(im); d.fontmode = "1"
+    d.rectangle((29, 13, 30, 24), c["d"]) if im.getpixel((30, 18))[3] else None
+    if frame == 2:                                               # 삐죽 나온 혀
+        d.rectangle((19, 24, 22, 27), c["m"]); d.line((20, 24, 20, 26), c["M"])
     if king:
-        hat = portrait().crop((0, 0, 32, 12))
-        im.alpha_composite(hat, (0, 0))
+        im.alpha_composite(portrait().crop((0, 0, 32, 12)), (2, 0))
         g = duckdol.PAL["G"]
-        d.rectangle((16, 13, 23, 18), outline=g)
-        d.line((5, 14, 16, 14), g)
+        for x in (5, 25):
+            d.rectangle((x, 13, x + 5, 19), outline=g)
+        d.line((11, 14, 24, 14), g)
     else:                                                        # 초승달 철모
-        dy = 1 if frame == 2 else 0
-        d.pieslice((3, 1 - dy, 27, 23 - dy), 180, 360, c["O"])
-        d.arc((3, 1 - dy, 27, 23 - dy), 180, 240, c["o"], 2)
-        d.rectangle((1, 11 - dy, 29, 12 - dy), c["o"])
-        d.line((1, 11 - dy, 29, 11 - dy), c["O"])
-        d.ellipse((14, 3 - dy, 19, 8 - dy), c["c"])
-        d.ellipse((16, 3 - dy, 20, 7 - dy), c["O"])
+        hat, h = blank(CW, 14)
+        h.pieslice((5, 1, 30, 23), 180, 360, c["O"])
+        h.arc((5, 1, 30, 23), 180, 235, c["o"], 2)
+        h.rectangle((3, 11, 32, 12), c["o"]); h.line((3, 11, 32, 11), c["O"])
+        h.ellipse((14, 3, 20, 9), c["c"]); h.ellipse((16, 3, 21, 8), c["O"])
+        if frame == 2:                                           # 맞아서 삐딱해진 철모
+            hat = hat.rotate(7, Image.NEAREST, center=(18, 12))
+        im.alpha_composite(hat)
     im = outline(im)
     if c is GOLD:                                                # 반짝임
         d = ImageDraw.Draw(im)
-        for x, y in ((31, 5), (3, 25)) if frame != 1 else ((32, 8), (2, 6)):
+        for x, y in ((32, 5), (3, 25)) if frame != 1 else ((32, 24), (3, 6)):
             d.line((x - 2, y, x + 2, y), (255, 255, 255))
             d.line((x, y - 2, x, y + 2), (255, 255, 255))
     return im
@@ -393,16 +405,24 @@ def mock_frames(A):
     pop(4, 0, 34); hit(4, 0, 1, 34)
     pop(2, 1, 33, {6: (0, 1, 1)}); hit(2, 1, 3, 33, {6: (0, 1, 1)}); hit(6, 0, 1, 32)
     pop(3, 2, 32); hit(3, 2, -5, 31); show(350, {3: (2, 2, .9)}, 31)
+
+    def king(n, item, secs, keep=None):
+        """가짜 임금을 잡으면 익선관이 벗겨지며 아이템이 튀어 오른다."""
+        keep = keep or {}
+        pop(n, 3, secs, keep); hit(n, 3, 2, secs, keep)
+        for up in (.8, 1.5, 1.7, 1.4, 1):
+            show(80, {**keep, n: (item, 0, up)}, secs)
+        show(300, {**keep, n: (item, 0, 1)}, secs, power="아이템!")
+
     crowd = {0: (0, 1, 1), 5: (0, 1, 1), 7: (0, 1, 1), 8: (2, 1, 1)}
-    pop(4, "i0", 30, crowd); hit(4, "i0", 0, 30, crowd)
+    king(4, "i0", 30, crowd); hit(4, "i0", 0, 29, crowd)
     S[0] += 3
     show(420, {n: (v[0], 2 if v[0] == 0 else 1, .72 if v[0] == 0 else 1) for n, v in crowd.items()}, 29, power="징~ 모두 잡기!",
          pops=[(n, "+1", (255, 255, 255), 0) for n, v in crowd.items() if v[0] == 0])
-    pop(1, "i3", 28); hit(1, "i3", 0, 28)
+    king(1, "i3", 27, {6: (2, 1, 1)}); hit(1, "i3", 0, 26)
     P = dict(power="황금 망치 두 배")
-    pop(6, 1, 27, {5: (0, 1, 1)}, **P); hit(6, 1, 6, 27, {5: (0, 1, 1)}, 1, **P); hit(5, 0, 2, 26, None, 1, **P)
-    pop(7, 3, 25, {0: (2, 1, 1)}); show(500, {7: (3, 1, 1), 0: (2, 1, 1)}, 25)
-    hit(7, 3, 2, 24, {0: (2, 1, 1)}); show(400, {}, 24)
+    pop(6, 1, 25, {5: (0, 1, 1)}, **P); hit(6, 1, 6, 25, {5: (0, 1, 1)}, 1, **P); hit(5, 0, 2, 24, None, 1, **P)
+    show(400, {}, 23)
     return out
 
 

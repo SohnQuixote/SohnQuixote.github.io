@@ -13,8 +13,8 @@ import random
 STAGES = [(15, 0.75, 1.25, 3), (35, 0.50, 0.95, 4), (50, 0.36, 0.75, 5), (999, 0.26, 0.60, 6)]
 LENGTH, GOLD_STAY = 60, 0.75                     # 한 판(초), 골든이 머무는 시간 배수
 BAG = ["승호인"] * 14 + ["골든"] * 2 + ["덕돌아"] * 4   # 20장 주머니. 다 뽑으면 다시 채워 섞는다
-LATE_BAG = ["승호인"] * 12 + ["가짜"] * 2 + ["골든"] * 2 + ["덕돌아"] * 4   # 35초부터
-ITEM_AT = [10, 22, 34, 46]                       # 아이템 네 가지가 순서만 바뀌어 한 번씩
+KING_AT, KING_STAY = [10, 22, 34, 46], 1.2       # 가짜 임금이 나오는 시각과 머무는 시간. 잡으면 아이템을 떨군다
+ITEM_STAY = 1.8                                  # 떨군 아이템이 머무는 시간. 네 가지가 순서만 바뀌어 한 번씩
 POINT = {"승호인": 1, "골든": 3, "가짜": 2, "덕돌아": -5}
 STUCK = 0.35                                     # 빈 독을 치면 망치가 멈추는 시간
 LID, CLOSE = 0.22, 0.15                          # 뚜껑 들썩(예고), 닫히는 시간
@@ -23,7 +23,7 @@ FREEZE, DOUBLE, EXTRA = 4, 6, 5                  # 얼음(초), 황금 망치(�
 
 def play(react, swing, mistake, miss, rng, items=True):
     t, end, score, next_spawn, busy = 0.0, LENGTH, 0, 0.5, 0.0
-    ups, bag, late, order, due = [], [], False, rng.sample(["징", "시계", "얼음", "망치"], 4), list(ITEM_AT if items else [])
+    ups, bag, order, due = [], [], rng.sample(["징", "시계", "얼음", "망치"], 4), list(KING_AT)
     frozen = doubled = -1.0
     seen = {k: 0 for k in (*POINT, "아이템")}
     dt = 0.01
@@ -35,13 +35,12 @@ def play(react, swing, mistake, miss, rng, items=True):
         ups = [u for u in ups if u["left"] > 0]
         if due and t >= due[0] and len(ups) < 9:
             due.pop(0)
-            ups.append(dict(kind=order.pop(), open=t + LID, left=1.8, sure=True, lag=react * rng.uniform(.7, 1.6))); seen["아이템"] += 1
+            ups.append(dict(kind="가짜", open=t + LID, left=KING_STAY + CLOSE, sure=True, lag=react * rng.uniform(.7, 1.6))); seen["가짜"] += 1
         if t >= next_spawn:
             next_spawn = t + gap
             if len(ups) < most:
-                if not bag or (t >= 35 and not late):
-                    late = t >= 35
-                    bag = rng.sample(LATE_BAG if late else BAG, 20)
+                if not bag:
+                    bag = rng.sample(BAG, 20)
                 k = bag.pop(); seen[k] += 1
                 ups.append(dict(kind=k, open=t + LID, left=(stay * (GOLD_STAY if k == "골든" else 1)) + CLOSE,
                                 sure=k != "덕돌아" or rng.random() < mistake, lag=react * rng.uniform(.7, 1.6)))
@@ -61,6 +60,9 @@ def play(react, swing, mistake, miss, rng, items=True):
                 elif k == "얼음": frozen = t + FREEZE
                 elif k == "망치": doubled = t + DOUBLE
                 else: score = max(0, score + POINT[k] * (mul if POINT[k] > 0 else 1))
+                if k == "가짜" and items:
+                    seen["아이템"] += 1
+                    ups.append(dict(kind=order.pop(), open=t, left=ITEM_STAY, sure=True, lag=react * rng.uniform(.7, 1.6)))
         t += dt
     return score, seen
 
@@ -68,7 +70,7 @@ def play(react, swing, mistake, miss, rng, items=True):
 if __name__ == "__main__":
     rng = random.Random(1)
     for name, *skill in (("처음 하는 사람", .55, .50, .30, .20), ("익숙한 사람", .42, .38, .10, .10), ("고수", .30, .28, .03, .04), ("완벽(이론)", 0, 0, 0, 0)):
-        for items in (True, False):
+        for items in (False, True):
             r = [play(*skill, rng, items) for _ in range(200)]
             s = sorted(x for x, _ in r)
             print(f"{name:9} 아이템 {'O' if items else 'X'}  평균 {sum(s) / 200:5.1f}  하위10% {s[20]:3}  상위10% {s[180]:3}  최고 {s[-1]}")
