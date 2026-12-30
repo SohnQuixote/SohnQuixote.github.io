@@ -523,6 +523,30 @@ footer { margin-top: 40px; }
   .duckman-stage .game-rules { font-size: 12px; line-height: 1.6; }
 }
 
+/* 승호인 잡기 */
+.whack-stage { touch-action: none; }
+.whack-stage .game-screen canvas { cursor: pointer; }
+.whack-stage .game-tools { top: 2px; right: 2px; gap: 4px; }
+.whack-stage .game-tool { width: 30px; height: 30px; }
+.whack-stage .surv-banner { top: 11%; padding: 4px 8px; font-size: clamp(15px, 4.4vw, 22px); }
+.whack-stage .game-overlay { gap: 8px; padding: 12px; overflow-y: auto; justify-content: safe center; background: rgba(8, 15, 32, .86); }
+.whack-faces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 400px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: #dfe3ec; }
+.whack-faces li { display: grid; justify-items: center; align-content: start; line-height: 1.5; }
+.whack-faces b { color: var(--gold-2); font-size: 14px; white-space: nowrap; }
+.whack-faces .is-bad { color: #ff8a8a; }
+.whack-face { width: 72px; height: 80px; image-rendering: pixelated; background: url(../img/pixel/whack-chars.png) -72px calc(var(--r) * -80px) / 216px 320px no-repeat; }
+.whack-kill { margin: 0; font-size: 15px; color: #fff; }
+.whack-kill b { color: var(--gold-2); font-size: 20px; }
+.whack-kill small { color: #c9cfdc; }
+@media (max-width: 480px) {
+  .whack-stage .game-overlay { gap: 5px; padding: 8px; }
+  .whack-stage .game-overlay h3 { font-size: 24px; }
+  .whack-stage .game-rules { line-height: 1.6; }
+  .whack-face { width: 54px; height: 60px; background-size: 162px 240px; background-position: -54px calc(var(--r) * -60px); }
+  .whack-faces { font-size: 11px; }
+  .whack-faces b { font-size: 12px; }
+}
+
 /* 게임 공통: 휴대폰 조작 (game-core.js setupStage) */
 .game-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .game-guard, .game-guard * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

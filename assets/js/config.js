@@ -47,6 +47,7 @@ window.SITE = {
         { label: "상소문 받기", href: "game-sangso.html" },
         { label: "덕돌아 서바이버", href: "game-survivor.html" },
         { label: "덕맨", href: "game-duckman.html" },
+        { label: "승호인 잡기", href: "game-whack.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -84,6 +85,11 @@ window.SITE = {
       slug: "duckman", name: "덕맨", href: "game-duckman.html",
       desc: "눈 내린 궁궐 미로에서 방울이 넷을 피해 엽전을 모두 모아라. 황금 방울을 울리면 처지가 뒤집힌다! (데모)",
       thumb: "assets/img/pixel/duckman-thumb.png"
+    },
+    {
+      slug: "whack", name: "승호인 잡기", href: "game-whack.html",
+      desc: "장독대에 숨어든 승호인을 40초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
+      thumb: "assets/img/pixel/whack-thumb.png"
     }
   ],
 
