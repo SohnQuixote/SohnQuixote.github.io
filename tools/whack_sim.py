@@ -4,7 +4,7 @@
   python3 tools/whack_sim.py
 
 봇은 뚜껑이 열리고 react초쯤(사람처럼 들쭉날쭉) 지나면 반응하고, 한 번 치는 데 swing초가 든다.
-miss = 헛손질할 확률. 헛치면 망치가 STUCK초 동안 멈춘다.
+tap = 토후를 1초에 연타하는 횟수. miss = 헛손질할 확률. 헛치면 망치가 STUCK초 동안 멈춘다.
 mistake = 덕돌아를 승호인으로 잘못 보고 칠 확률. 사람과 다르므로 설정끼리 견주는 용도로만 본다.
 """
 import random
@@ -17,17 +17,19 @@ KING_AT, KING_STAY = [10, 22, 34, 46], 1.2       # 가짜 임금이 나오는 �
 ITEM_STAY = 1.8                                  # 떨군 아이템이 머무는 시간. 네 가지가 순서만 바뀌어 한 번씩
 POINT = {"승호인": 1, "골든": 3, "가짜": 2, "덕돌아": -5}
 STUCK = 0.35                                     # 빈 독을 치면 망치가 멈추는 시간
+BOSS_TIME, BOSS_INTRO, BOSS_HP = 5, 0.5, 20     # 토후: 마지막 5초, 등장하는 동안은 못 침, 20번 치면 항복
+BOSS_STEP, BOSS_BONUS = 5, 10                    # 5번 칠 때마다 +1, 항복시키면 +10
 LID, CLOSE = 0.22, 0.15                          # 뚜껑 들썩(예고), 닫히는 시간
 FREEZE, DOUBLE, EXTRA = 4, 6, 5                  # 얼음(초), 황금 망치(초), 모래시계(+초)
 
 
-def play(react, swing, mistake, miss, rng, items=True):
+def play(react, swing, mistake, miss, tap, rng, items=True):
     t, end, score, next_spawn, busy = 0.0, LENGTH, 0, 0.5, 0.0
     ups, bag, order, due = [], [], rng.sample(["징", "시계", "얼음", "망치"], 4), list(KING_AT)
     frozen = doubled = -1.0
     seen = {k: 0 for k in (*POINT, "아이템")}
     dt = 0.01
-    while t < end:
+    while t < end - BOSS_TIME:                   # 모래시계는 토후가 나오는 때도 함께 늦춘다
         gap, stay, most = next((g, s, m) for e, g, s, m in STAGES if t < e)
         slow = 0.0 if t < frozen else 1.0        # 얼음: 나와 있는 것은 그대로 멈추고, 새로 나오기는 계속
         for u in ups:
@@ -64,14 +66,16 @@ def play(react, swing, mistake, miss, rng, items=True):
                     seen["아이템"] += 1
                     ups.append(dict(kind=order.pop(), open=t, left=ITEM_STAY, sure=True, lag=react * rng.uniform(.7, 1.6)))
         t += dt
-    return score, seen
+    hits = min(BOSS_HP, int(tap * rng.uniform(.85, 1.15) * (BOSS_TIME - BOSS_INTRO)))
+    seen["토후 항복"] = int(hits == BOSS_HP)
+    return score + hits // BOSS_STEP + BOSS_BONUS * (hits == BOSS_HP), seen
 
 
 if __name__ == "__main__":
     rng = random.Random(1)
-    for name, *skill in (("처음 하는 사람", .55, .50, .30, .20), ("익숙한 사람", .42, .38, .10, .10), ("고수", .30, .28, .03, .04), ("완벽(이론)", 0, 0, 0, 0)):
+    for name, *skill in (("처음 하는 사람", .55, .50, .30, .20, 4.5), ("익숙한 사람", .42, .38, .10, .10, 6), ("고수", .30, .28, .03, .04, 7.5), ("완벽(이론)", 0, 0, 0, 0, 12)):
         for items in (False, True):
             r = [play(*skill, rng, items) for _ in range(200)]
             s = sorted(x for x, _ in r)
-            print(f"{name:9} 아이템 {'O' if items else 'X'}  평균 {sum(s) / 200:5.1f}  하위10% {s[20]:3}  상위10% {s[180]:3}  최고 {s[-1]}")
+            print(f"{name:9} 아이템 {'O' if items else 'X'}  평균 {sum(s) / 200:5.1f}  하위10% {s[20]:3}  상위10% {s[180]:3}  최고 {s[-1]}  토후 항복 {sum(x[1]['토후 항복'] for x in r) / 2:.0f}%")
     print("한 판에 나오는 수(평균):", {k: round(sum(x[1][k] for x in r) / 200, 1) for k in r[0][1]})

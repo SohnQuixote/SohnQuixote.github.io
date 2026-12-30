@@ -6,9 +6,11 @@
   → assets/img/pixel/whack-items.png   24×24 칸 × 4 (ITEMS 순서)
   → assets/img/pixel/whack-jar.png     52×44 칸 × 3 (닫힌 독·열린 독 뒤쪽·열린 독 앞쪽)
   → assets/img/pixel/whack-hammer.png  40×40 칸 × 4 (뿅망치 들기·치기, 황금 망치 들기·치기)
+  → assets/img/pixel/whack-emir.png    112×112 칸 × 3 (승호인 토후: 외침·맞음·항복)
+  → assets/img/pixel/whack-bigjar.png  132×92 칸 × 2 (대왕독 뒤쪽·앞쪽)
   → assets/img/pixel/whack-bg.png      240×320 장독대 배경
   → assets/img/pixel/whack-thumb.png   32×40 놀이마당 목록 그림
-  → docs/whack-sheet.png, docs/whack-mockup.png, docs/whack-mockup.gif  기획 확인용 (배포 안 됨)
+  → docs/whack-sheet.png, docs/whack-mockup.png, docs/whack-boss.png, docs/whack-mockup.gif  기획 확인용 (배포 안 됨)
 
 덕돌아는 duckdol.py의 상반신을 그대로 쓰므로, 거기서 얼굴을 고치면 여기도 함께 바뀐다.
 승호인 색은 assets/js/survivor-art.js의 COL과 같다. 외곽선은 outline()이 자동으로 두른다.
@@ -28,12 +30,13 @@ COLS, ROWS = (44, 120, 196), (152, 230, 308)   # 독의 가운데 x, 바닥 y
 FONT = "/usr/share/fonts/opentype/unifont/unifont.otf"
 
 INK = (27, 20, 32)
-BLUE = dict(L=(156, 175, 206), D=(127, 147, 181), d=(90, 107, 140), w=(201, 211, 230), O=(122, 106, 58), o=(90, 78, 46),
+BLUE = dict(D=(127, 147, 181), d=(90, 107, 140), w=(201, 211, 230), O=(122, 106, 58), o=(90, 78, 46),
             c=(240, 230, 184), R=(184, 40, 46), W=(239, 233, 220), U=(201, 180, 138), u=(154, 134, 98),
             m=(224, 122, 136), M=(138, 44, 58))
-GOLD = dict(L=(255, 226, 118), D=(250, 204, 74), d=(206, 146, 36), w=(255, 240, 170), O=(255, 226, 110), o=(214, 158, 44),
+GOLD = dict(D=(250, 204, 74), d=(206, 146, 36), w=(255, 240, 170), O=(255, 226, 110), o=(214, 158, 44),
             c=(255, 255, 255), R=(226, 150, 34), W=(255, 244, 200), U=(240, 186, 62), u=(190, 130, 34),
             m=(224, 122, 136), M=(138, 44, 58))
+BOSS_HP = 20                          # 토후 체력(칠 횟수). tools/whack_sim.py와 같은 값
 CHARS = ["승호인", "골든 승호인", "덕돌아", "가짜 임금"]
 ITEMS = ["징", "모래시계", "석빙고 얼음", "황금 망치"]
 
@@ -74,70 +77,58 @@ def cross(d, x, y, col=INK):
 
 
 def dolphin(frame, c, king=False):
-    """정면을 보는 승호인. frame 0 빼꼼(입 다묾), 1 외침, 2 맞음. king이면 익선관과 안경으로 변장.
-    왼쪽 절반만 신경 써서 그리고 마지막에 좌우로 뒤집어 붙인다 (가운데는 x 17과 18 사이)."""
+    """오른쪽을 보는 승호인. frame 0 빼꼼(입 다묾), 1 외침, 2 맞음. king이면 익선관과 안경으로 변장."""
     im, d = blank(CW, CH)
-    # 군복, 멜빵
-    d.polygon([(5, 39), (5, 33), (10, 28), (18, 27), (18, 39)], c["U"])
-    d.rectangle((5, 35, 7, 39), c["u"])
-    d.line((11, 29, 14, 39), c["o"], 2)
-    # 머리: 이마가 둥글고 볼 아래가 밝다
-    d.ellipse((5, 5, 30, 29), c["D"])
-    d.rectangle((5, 13, 6, 21), c["d"])
-    d.chord((8, 16, 27, 29), 0, 180, c["w"])
-    # 체크 두건
-    for y in range(27, 32):
-        for x in range(8 - (y > 28), 18):
-            d.point((x, y), c["R"] if (x // 2 + y // 2) % 2 else c["W"])
-    # 눈: 돌고래답게 얼굴 양옆에 멀리
-    if frame == 2:
-        cross(d, 6, 14)
-    else:
-        d.rectangle((7, 14, 9, 17), INK)
-        d.point((8, 14), (255, 255, 255))
-        d.line((7, 12, 11, 14), c["d"])                          # 부릅뜬 눈썹
-    # 앞으로 튀어나온 주둥이: 몸보다 밝은 색(L)에 어두운 테두리(d)로 볼록하게
+    # 군복과 멜빵
+    d.polygon([(4, 39), (5, 31), (10, 27), (23, 27), (28, 31), (29, 39)], c["U"])
+    d.rectangle((4, 34, 7, 39), c["u"])
+    d.line((21, 29, 11, 39), c["o"], 2)
+    # 머리와 배
+    d.ellipse((4, 7, 27, 28), c["D"])
+    d.chord((7, 13, 27, 28), 5, 160, c["w"])
+    d.rectangle((4, 13, 6, 22), c["d"])
+    # 주둥이
     if frame == 1:
-        d.ellipse((12, 18, 23, 31), INK)
-        d.ellipse((13, 19, 22, 30), c["w"])                      # 아래턱
-        d.ellipse((14, 18, 21, 28), c["M"])
-        d.ellipse((15, 24, 20, 28), c["m"])
-        d.rounded_rectangle((11, 14, 24, 21), 3, c["d"])
-        d.rounded_rectangle((12, 14, 23, 20), 3, c["L"])         # 위턱
-        d.line((13, 21, 22, 21), INK)
-        d.line((14, 22, 21, 22), (255, 255, 255))                # 잔니
+        d.polygon([(23, 17), (31, 19), (29, 26), (21, 25)], c["M"])
+        d.polygon([(24, 22), (30, 23), (28, 25), (22, 25)], c["m"])
+        d.polygon([(22, 12), (28, 13), (34, 15), (34, 18), (23, 18)], c["D"])
+        d.line((24, 18, 33, 18), c["w"])
+        d.polygon([(19, 24), (31, 26), (30, 28), (20, 28)], c["w"])
     else:
-        d.ellipse((10, 14, 25, 27), c["d"])
-        d.ellipse((11, 14, 24, 26), c["w"])
-        d.chord((11, 14, 24, 27), 180, 360, c["L"])
-        d.rectangle((11, 20, 24, 21), c["L"])
-        d.line((10, 20, 12, 22), INK); d.line((12, 22, 18, 22), INK)   # 올라간 입꼬리
-    d.line((15, 15, 18, 15), c["w"])                             # 주둥이 윗면 윤기
-    half = im.crop((0, 0, 18, CH))
-    im.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (18, 0))
-    d = ImageDraw.Draw(im); d.fontmode = "1"
-    d.rectangle((29, 13, 30, 24), c["d"]) if im.getpixel((30, 18))[3] else None
-    if frame == 2:                                               # 삐죽 나온 혀
-        d.rectangle((19, 24, 22, 27), c["m"]); d.line((20, 24, 20, 26), c["M"])
+        d.polygon([(22, 13), (28, 14), (34, 17), (34, 20), (30, 22), (21, 23)], c["D"])
+        d.polygon([(21, 21), (33, 20), (30, 23), (21, 24)], c["w"])
+        d.line((21, 20, 33, 20), INK); d.point((20, 19), INK)      # 돌고래 특유의 올라간 입꼬리
+        if frame == 2:                                           # 삐죽 나온 혀
+            d.rectangle((28, 21, 30, 24), c["m"])
+    # 눈
+    if frame == 2:
+        cross(d, 18, 13)
+    else:
+        d.rectangle((19, 14, 21, 17), INK)
+        d.point((19, 14), (255, 255, 255))
+        d.line((17, 12, 21, 13), c["d"])                         # 부릅뜬 눈썹
+    # 체크 두건
+    for y in range(25, 31):
+        for x in range(5 + (y > 28), 25 - (y > 28)):
+            d.point((x, y), c["R"] if (x // 2 + y // 2) % 2 else c["W"])
     if king:
-        im.alpha_composite(portrait().crop((0, 0, 32, 12)), (2, 0))
+        hat = portrait().crop((0, 0, 32, 12))
+        im.alpha_composite(hat, (0, 0))
         g = duckdol.PAL["G"]
-        for x in (5, 25):
-            d.rectangle((x, 13, x + 5, 19), outline=g)
-        d.line((11, 14, 24, 14), g)
+        d.rectangle((16, 13, 23, 18), outline=g)
+        d.line((5, 14, 16, 14), g)
     else:                                                        # 초승달 철모
-        hat, h = blank(CW, 14)
-        h.pieslice((5, 1, 30, 23), 180, 360, c["O"])
-        h.arc((5, 1, 30, 23), 180, 235, c["o"], 2)
-        h.rectangle((3, 11, 32, 12), c["o"]); h.line((3, 11, 32, 11), c["O"])
-        h.ellipse((14, 3, 20, 9), c["c"]); h.ellipse((16, 3, 21, 8), c["O"])
-        if frame == 2:                                           # 맞아서 삐딱해진 철모
-            hat = hat.rotate(7, Image.NEAREST, center=(18, 12))
-        im.alpha_composite(hat)
+        dy = 1 if frame == 2 else 0
+        d.pieslice((3, 1 - dy, 27, 23 - dy), 180, 360, c["O"])
+        d.arc((3, 1 - dy, 27, 23 - dy), 180, 240, c["o"], 2)
+        d.rectangle((1, 11 - dy, 29, 12 - dy), c["o"])
+        d.line((1, 11 - dy, 29, 11 - dy), c["O"])
+        d.ellipse((14, 3 - dy, 19, 8 - dy), c["c"])
+        d.ellipse((16, 3 - dy, 20, 7 - dy), c["O"])
     im = outline(im)
     if c is GOLD:                                                # 반짝임
         d = ImageDraw.Draw(im)
-        for x, y in ((32, 5), (3, 25)) if frame != 1 else ((32, 24), (3, 6)):
+        for x, y in ((31, 5), (3, 25)) if frame != 1 else ((32, 8), (2, 6)):
             d.line((x - 2, y, x + 2, y), (255, 255, 255))
             d.line((x, y - 2, x, y + 2), (255, 255, 255))
     return im
@@ -173,6 +164,64 @@ def duck(frame):
 def char_rows():
     return [[dolphin(f, BLUE) for f in range(3)], [dolphin(f, GOLD) for f in range(3)],
             [duck(f) for f in range(3)], [dolphin(f, BLUE, True) for f in range(3)]]
+
+
+def emir(frame):
+    """승호인 토후 (마지막 5초). 0 주먹 들고 외침, 1 맞음, 2 항복(흰 깃발). 우표 일러 가운데 인물."""
+    im, d = blank(112, 112)
+    c, robe, dark = BLUE, (126, 48, 40), (82, 30, 28)
+    gold, white, fold, band = (234, 184, 66), (244, 240, 230), (206, 200, 190), (42, 38, 44)
+    # 치켜든 팔 (맞으면 내려간다)
+    y = (0, 9, 4)[frame]
+    if frame == 2:
+        d.rectangle((15, 2, 17, 40), (138, 90, 42))
+        d.polygon([(18, 2), (42, 5), (36, 11), (42, 18), (18, 20)], (255, 255, 255)); d.line((20, 17, 38, 15), fold)
+    d.polygon([(6, 46 + y), (22, 42 + y), (40, 84), (32, 106), (18, 96)], robe)
+    d.polygon([(6, 46 + y), (11, 45 + y), (26, 100), (18, 96)], dark)
+    d.polygon([(5, 43 + y), (21, 39 + y), (24, 46 + y), (7, 50 + y)], gold)
+    d.ellipse((4, 22 + y, 23, 43 + y), c["D"]); d.arc((4, 22 + y, 23, 43 + y), 90, 200, c["d"], 3)
+    for x in (10, 15, 19):
+        d.line((x, 25 + y, x, 32 + y), c["d"])
+    # 긴 옷과 금색 띠
+    d.polygon([(18, 111), (22, 92), (38, 80), (72, 80), (88, 92), (92, 111)], robe)
+    d.polygon([(18, 111), (22, 92), (32, 85), (32, 111)], dark)
+    d.polygon([(66, 81), (74, 83), (50, 111), (38, 111)], gold); d.line((70, 84, 45, 111), (176, 124, 32), 2)
+    # 머리와 배
+    d.ellipse((30, 28, 82, 88), c["D"]); d.chord((38, 46, 80, 88), 10, 165, c["w"])
+    # 주둥이
+    if frame == 0:
+        d.polygon([(66, 60), (96, 63), (90, 82), (62, 80)], c["M"]); d.polygon([(68, 74), (90, 74), (86, 81), (64, 80)], c["m"])
+        d.polygon([(66, 44), (84, 48), (106, 54), (107, 61), (100, 64), (66, 63)], c["D"])
+        d.line((70, 64, 102, 63), c["w"], 2)
+        for x in range(72, 100, 5):
+            d.rectangle((x, 65, x + 1, 66), (255, 255, 255))
+        d.polygon([(58, 78), (92, 80), (90, 87), (62, 88)], c["w"])
+        d.line((74, 49, 94, 54), c["w"])
+    else:
+        d.polygon([(66, 48), (84, 51), (105, 60), (106, 67), (94, 73), (64, 74)], c["D"])
+        d.polygon([(62, 69), (103, 68), (92, 77), (62, 80)], c["w"])
+        pts = [(66, 68), (72, 70), (78, 67), (84, 70), (90, 67), (96, 69), (103, 67)]
+        d.line(pts, INK, 2)
+        if frame == 2:
+            d.rounded_rectangle((84, 70, 91, 82), 3, c["m"]); d.line((87, 71, 87, 78), c["M"])
+    # 눈
+    if frame:
+        for o in (0, 1):
+            d.line((58 + o, 48, 67 + o, 57), INK); d.line((58 + o, 57, 67 + o, 48), INK)
+    else:
+        d.ellipse((60, 47, 67, 56), INK); d.rectangle((61, 49, 62, 50), (255, 255, 255))
+        d.line((55, 42, 68, 47), c["d"], 3)
+    # 흰 두건, 검은 띠, 뒤로 늘어진 자락
+    d.polygon([(30, 36), (44, 40), (46, 62), (40, 92), (20, 96), (24, 60)], white)
+    d.line((36, 48, 34, 90), fold, 2); d.line((28, 62, 25, 92), fold, 2)
+    d.chord((28, 14, 78, 66), 180, 360, white); d.line((38, 24, 50, 18), fold, 2)
+    d.polygon([(28, 34), (78, 34), (80, 41), (28, 41)], band); d.line((30, 37, 78, 37), (92, 86, 96))
+    im = outline(im)
+    if frame:                                                    # 어질어질 별
+        d = ImageDraw.Draw(im)
+        for x, y in ((52, 7), (74, 9), (90, 24)):
+            d.line((x - 4, y, x + 4, y), gold, 2); d.line((x, y - 4, x, y + 4), gold, 2); d.rectangle((x - 1, y - 1, x + 1, y + 1), (255, 244, 200))
+    return im
 
 
 # ---------- 아이템·망치 ----------
@@ -269,6 +318,22 @@ def jar_images():
     d.arc((5, 7, 46, 17), 60, 150, jh)
     d.rectangle((0, 0, 51, 9), (0, 0, 0, 0))
     return [outline(shut), outline(back), outline(front)]
+
+
+def big_jar():
+    """토후가 나오는 대왕독의 뒤쪽과 앞쪽."""
+    back, d = blank(132, 92)
+    d.ellipse((12, 6, 119, 28), jl); d.ellipse((17, 9, 114, 26), (34, 20, 24))
+    im, d = blank(132, 92)
+    d.polygon([(18, 18), (113, 18), (126, 40), (124, 62), (104, 90), (27, 90), (7, 62), (5, 40)], J)
+    d.polygon([(100, 18), (113, 18), (126, 40), (124, 62), (104, 90), (84, 90), (104, 62), (108, 40)], j)
+    d.rectangle((6, 40, 125, 42), j); d.line((6, 44, 125, 44), jl)
+    for x in (24, 46, 68):
+        d.arc((x, 52, x + 22, 70), 180, 360, jl, 2)
+    d.line((14, 50, 20, 70), jh, 3); d.line((19, 28, 14, 36), jh, 3)
+    d.chord((12, 6, 119, 28), 0, 180, jl); d.arc((12, 6, 119, 28), 60, 150, jh, 2)
+    d.chord((17, 4, 114, 23), 0, 180, (0, 0, 0, 0)); d.rectangle((0, 0, 131, 14), (0, 0, 0, 0))
+    return [outline(back), outline(im)]
 
 
 def noise(x, y, n):
@@ -378,6 +443,30 @@ def scene(A, cells, score, secs, ham=None, pops=(), power=None, tint=None):
     return im
 
 
+def boss_scene(A, frame, up, hp, score, secs, down=None, msg=None, gain=None):
+    """마지막 5초: 작은 독은 모두 닫히고 대왕독에서 토후가 솟는다. hp = 남은 체력(0~BOSS_HP)."""
+    im = Image.alpha_composite(scene(A, {}, score, secs), Image.new("RGBA", (W, H), (60, 16, 20, 110)))
+    im.alpha_composite(scene(A, {}, score, secs).crop((0, 0, W, 30)))
+    jx, jy = 54, 222
+    im.alpha_composite(A["big"][0], (jx, jy))
+    rise = int(104 * up)
+    if rise:
+        im.alpha_composite(A["emir"][frame].crop((0, 0, 112, rise)), (66 + (down == 1) * 2, jy + 20 - rise))
+    im.alpha_composite(A["big"][1], (jx, jy))
+    d = ImageDraw.Draw(im); d.fontmode = "1"
+    d.rectangle((29, 57, 211, 68), INK); d.rectangle((31, 59, 209, 66), (90, 66, 64))
+    if hp:
+        d.rectangle((31, 59, 31 + 178 * hp // BOSS_HP, 66), (214, 48, 52)); d.line((31, 60, 31 + 178 * hp // BOSS_HP, 60), (250, 150, 146))
+    text(im, W // 2, 36, msg or "승호인 토후", (255, 226, 130), 1, "m")
+    if down is not None:
+        if down:
+            burst(d, 126, 136, 34, (255, 226, 90))
+        im.alpha_composite(grow(A["ham"][down], 2), (118, 84 if down else 62))
+    if gain:
+        text(im, 52, 84, gain, (255, 226, 90), 2, "m")
+    return im
+
+
 def mock_frames(A):
     """시안 장면표. (그림, 보여 줄 시간 ms) 목록"""
     out = []
@@ -423,6 +512,19 @@ def mock_frames(A):
     P = dict(power="황금 망치 두 배")
     pop(6, 1, 25, {5: (0, 1, 1)}, **P); hit(6, 1, 6, 25, {5: (0, 1, 1)}, 1, **P); hit(5, 0, 2, 24, None, 1, **P)
     show(400, {}, 23)
+    # 시간을 건너뛰어 마지막 5초: 토후 연타
+    S[0] = 96
+    boss = lambda ms, *a, **k: out.append((boss_scene(A, *a, **k), ms))
+    for up in (0, .35, .7, 1):
+        boss(450 if up == 0 else 90, 0, up, BOSS_HP, S[0], 5, msg="토후 등장!")
+    boss(450, 0, 1, BOSS_HP, S[0], 5, msg="마구 쳐라!")
+    for n in range(1, BOSS_HP + 1):
+        S[0] += n % 5 == 0
+        secs, g = 4 - n * 3 // BOSS_HP, "+1" if n % 5 == 0 else None
+        boss(50, 0, 1, BOSS_HP - n + 1, S[0] - (n % 5 == 0), secs, down=0)
+        boss(80, 1, .94, BOSS_HP - n, S[0], secs, down=1, gain=g)
+    S[0] += 10
+    boss(1800, 2, 1, 0, S[0], 1, msg="토벌 성공!", gain="+10")
     return out
 
 
@@ -453,11 +555,13 @@ def strip(rows, w, h):
 
 
 def main():
-    A = dict(bg=background(), chars=char_rows(), items=item_images(), jar=jar_images(),
+    A = dict(bg=background(), emir=[emir(f) for f in range(3)], big=big_jar(), chars=char_rows(), items=item_images(), jar=jar_images(),
              ham=[hammer(g, k) for g in (False, True) for k in (False, True)])
     strip(A["chars"], CW, CH).save(OUT / "whack-chars.png")
     strip([A["items"]], 24, 24).save(OUT / "whack-items.png")
     strip([A["jar"]], 52, 44).save(OUT / "whack-jar.png")
+    strip([A["emir"]], 112, 112).save(OUT / "whack-emir.png")
+    strip([A["big"]], 132, 92).save(OUT / "whack-bigjar.png")
     strip([A["ham"]], 40, 40).save(OUT / "whack-hammer.png")
     A["bg"].convert("RGB").save(OUT / "whack-bg.png")
     th = A["bg"].crop((4, 80, 36, 120))
@@ -470,6 +574,7 @@ def main():
     still = scene(A, {0: (0, 1, 1), 1: ("shake", 1, 0), 2: (1, 1, 1), 4: (0, 2, .72), 5: ("i2", 1, 1), 6: (2, 1, 1), 8: (3, 1, 1)},
                   37, 24, ham=(4, 1, 0), pops=[(4, "+1", (255, 255, 255), 0)])
     grow(still, 3).convert("RGB").save(DOCS / "whack-mockup.png")
+    grow(boss_scene(A, 0, 1, 14, 98, 3, down=0, msg="마구 쳐라!"), 3).convert("RGB").save(DOCS / "whack-boss.png")
     fr = mock_frames(A)
     ims = [grow(f, 2).convert("RGB").quantize(128, dither=Image.Dither.NONE) for f, _ in fr]
     ims[0].save(DOCS / "whack-mockup.gif", save_all=True, append_images=ims[1:], duration=[t for _, t in fr], loop=0, optimize=True)
