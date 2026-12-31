@@ -70,19 +70,21 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
-  // since(선택): 점수에 영향을 주는 마지막 업데이트가 배포된 시각. 이보다 먼저 등록된 점수에는 순위표에서 "예전 버전" 딱지가 붙는다.
-  //   규칙·점수·난이도·조작이 바뀌면 배포(main 병합) 시각으로 고친다. 소리·그림만 바뀌면 그대로 둔다. 점수는 지우지 않는다.
+  // since: 그 게임의 마지막 업데이트가 배포된 시각. 모든 게임에 적는다. 이보다 먼저 등록된 점수에는 순위표에서 "예전 버전" 딱지가 붙는다.
+  //   게임을 업데이트할 때마다(소리·화면 포함) 배포(main 병합) 시각으로 고친다. 점수는 지우지 않는다.
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
       slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
       desc: "하늘에서 쏟아지는 상소문과 조개를 받아라. 돌멩이는 피하고, 60초 안에 최고 점수!",
-      thumb: "assets/img/pixel/duckdol-portrait.png"
+      thumb: "assets/img/pixel/duckdol-portrait.png",
+      since: "2026-12-28T00:50:16Z"                      // 효과음 추가
     },
     {
       slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
       desc: "몰려오는 승호인 병사를 5분 동안 버텨라. 2분에 조종사, 4분에 토후가 나타난다. (데모 · 1스테이지)",
-      thumb: "assets/img/pixel/survivor-thumb.png"
+      thumb: "assets/img/pixel/survivor-thumb.png",
+      since: "2026-12-28T00:50:16Z"                      // 효과음 추가 (12-22에는 세로 화면, 총알 표시)
     },
     {
       slug: "duckman", name: "덕맨", href: "game-duckman.html",
@@ -93,7 +95,8 @@ window.SITE = {
     {
       slug: "whack", name: "승호인 잡기", href: "game-whack.html",
       desc: "장독대에 숨어든 승호인을 40초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
-      thumb: "assets/img/pixel/whack-thumb.png"
+      thumb: "assets/img/pixel/whack-thumb.png",
+      since: "2026-12-30T10:09:24Z"                      // 첫 공개. 아직 업데이트 없음
     },
     {
       slug: "line", name: "뚝벤스보른", href: "game-line.html",
