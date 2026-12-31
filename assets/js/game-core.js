@@ -158,7 +158,11 @@
         return ctx.state === "running" ? Promise.resolve() : ctx.resume().catch(() => { /* 소리 없이 진행 */ });
       },
       get now() { return ctx ? ctx.currentTime : 0; },
-      play(notes) { if (!muted && ctx && ctx.state === "running") renderNotes(ctx, ctx.destination, notes, ctx.currentTime); }
+      get on() { return !muted && !!ctx && ctx.state === "running"; },
+      // 소리를 내라고 한 뒤 귀에 들리기까지 걸리는 시간(초). 휴대폰·블루투스에서 길다. 브라우저가 알려 주지 않으면 0
+      get lag() { return ctx ? Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0) : 0; },
+      // t0: 소리 시계(now)로 언제부터 낼지. 안 적으면 지금
+      play(notes, t0) { if (this.on) renderNotes(ctx, ctx.destination, notes, Math.max(ctx.currentTime, t0 || 0)); }
     };
   })();
 
