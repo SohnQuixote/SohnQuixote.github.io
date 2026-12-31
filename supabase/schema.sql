@@ -211,8 +211,14 @@ alter table public.scores add constraint scores_game_check check (game in ('sang
 -- 테이블은 직접 읽고 쓰지 못하게 막고, 아래 함수로만 다룬다.
 alter table public.scores enable row level security;
 
+-- 예전 인자 3개짜리 함수가 남아 있으면 호출이 모호해지므로 먼저 지운다 (migrate-010).
+drop function if exists public.top_scores(text, int, int);
+drop function if exists public.submit_score(text, text, int);
+
 -- 순위: 닉네임마다 가장 높은 점수 하나만, 높은 순. p_days가 있으면 최근 며칠 안의 점수만.
-create or replace function public.top_scores(p_game text, p_days int default null, p_limit int default 10)
+-- p_since 이후(지금 버전), p_until 이전(예전 버전)의 점수만 고를 수 있다.
+create or replace function public.top_scores(p_game text, p_days int default null, p_limit int default 10,
+  p_since timestamptz default null, p_until timestamptz default null)
 returns table (id bigint, nickname text, score int, created_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select t.id, t.nickname, t.score, t.created_at from (
@@ -220,14 +226,16 @@ language sql stable security definer set search_path = public as $$
     from scores s
     where s.game = p_game
       and (p_days is null or s.created_at >= now() - make_interval(days => p_days))
+      and (p_since is null or s.created_at >= p_since)
+      and (p_until is null or s.created_at < p_until)
     order by lower(s.nickname), s.score desc, s.created_at asc
   ) t
   order by t.score desc, t.created_at asc
   limit least(greatest(coalesce(p_limit, 10), 1), 50);
 $$;
 
--- 점수 등록. 돌려주는 값은 최근 7일 순위(닉네임별 최고 점수 기준).
-create or replace function public.submit_score(p_game text, p_nickname text, p_score int)
+-- 점수 등록. 돌려주는 값은 최근 7일 순위(닉네임별 최고 점수 기준). p_since가 있으면 그 뒤의 점수하고만 겨룬다.
+create or replace function public.submit_score(p_game text, p_nickname text, p_score int, p_since timestamptz default null)
 returns int language plpgsql security definer set search_path = public as $$
 declare
   nick text := trim(coalesce(p_nickname, ''));
@@ -247,6 +255,7 @@ begin
   select count(*) into better from (
     select lower(nickname) n, max(score) best from scores
     where game = p_game and created_at >= now() - interval '7 days'
+      and (p_since is null or created_at >= p_since)
     group by lower(nickname)
   ) b where b.best > p_score and b.n <> lower(nick);
   return better + 1;
@@ -260,7 +269,7 @@ begin
   delete from scores where id = p_id;
 end $$;
 
-grant execute on function public.top_scores(text, int, int), public.submit_score(text, text, int),
+grant execute on function public.top_scores(text, int, int, timestamptz, timestamptz), public.submit_score(text, text, int, timestamptz),
   public.delete_score(bigint, text) to anon, authenticated;
 
 /* ---------- 이미지 업로드 (Storage) ---------- */

@@ -70,7 +70,7 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
-  // since: 그 게임의 마지막 업데이트가 배포된 시각. 모든 게임에 적는다. 이보다 먼저 등록된 점수에는 순위표에서 "예전 버전" 딱지가 붙는다.
+  // since: 그 게임의 마지막 업데이트가 배포된 시각. 모든 게임에 적는다. 순위는 이 뒤의 점수로만 겨루고, 먼저 등록된 점수는 명예의 전당 "예전 버전" 탭에 딱지와 함께 남는다.
   //   게임을 업데이트할 때마다(소리·화면 포함) 배포(main 병합) 시각으로 고친다. 점수는 지우지 않는다.
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
@@ -78,7 +78,7 @@ window.SITE = {
       slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
       desc: "하늘에서 쏟아지는 상소문과 조개를 받아라. 돌멩이는 피하고, 60초 안에 최고 점수!",
       thumb: "assets/img/pixel/duckdol-portrait.png",
-      since: "2026-12-28T00:50:16Z"                      // 효과음 추가
+      since: "2026-12-31T10:18:52Z"                      // 운 요소 줄이기 (이동 속도, 떨어지는 자리, 황금 조개)
     },
     {
       slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
