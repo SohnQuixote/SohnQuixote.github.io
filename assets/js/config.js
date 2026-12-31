@@ -70,8 +70,8 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
-  // since: 그 게임의 마지막 업데이트가 배포된 시각. 모든 게임에 적는다. 순위는 이 뒤의 점수로만 겨루고, 먼저 등록된 점수는 명예의 전당 "예전 버전" 탭에 딱지와 함께 남는다.
-  //   게임을 업데이트할 때마다(소리·화면 포함) 배포(main 병합) 시각으로 고친다. 점수는 지우지 않는다.
+  // since: 지금 버전이 시작된 시각 (첫 공개 또는 마지막 새 버전의 배포 시각). 모든 게임에 적는다. 순위는 이 뒤의 점수로만 겨루고, 먼저 등록된 점수는 명예의 전당 "예전 버전" 탭에 딱지와 함께 남는다.
+  //   게임 로직이 바뀌었고 손키호테가 새 버전이라고 명시했을 때만 배포(main 병합) 시각으로 고친다. 소리·화면만 바뀌면 그대로 둔다. 점수는 지우지 않는다.
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
@@ -84,7 +84,7 @@ window.SITE = {
       slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
       desc: "몰려오는 승호인 병사를 5분 동안 버텨라. 2분에 조종사, 4분에 토후가 나타난다. (데모 · 1스테이지)",
       thumb: "assets/img/pixel/survivor-thumb.png",
-      since: "2026-12-28T00:50:16Z"                      // 효과음 추가 (12-22에는 세로 화면, 총알 표시)
+      since: "2026-12-21T13:36:15Z"                      // 첫 공개. 그 뒤로는 소리·화면만 바뀜
     },
     {
       slug: "duckman", name: "덕맨", href: "game-duckman.html",
