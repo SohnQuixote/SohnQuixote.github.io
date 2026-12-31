@@ -231,7 +231,7 @@ create or replace function public.submit_score(p_game text, p_nickname text, p_s
 returns int language plpgsql security definer set search_path = public as $$
 declare
   nick text := trim(coalesce(p_nickname, ''));
-  max_score int := case p_game when 'sangso' then 20000 when 'survivor' then 30000 when 'duckman' then 35000 when 'whack' then 250 when 'line' then 6000 else null end;
+  max_score int := case p_game when 'sangso' then 20000 when 'survivor' then 30000 when 'duckman' then 35000 when 'whack' then 250 when 'line' then 9000 else null end;
   better int;
 begin
   if max_score is null then raise exception '없는 게임입니다.'; end if;

@@ -9,9 +9,10 @@
  * 맞게 누르면 at이 곧바로 늘어난다. 떠나는 모습(leavers)과 줄이 당겨지는 움직임(slideT)은
  * 보여 주기만 하고 다음 입력을 막지 않는다.
  *
- * 신명 장단: 누른 때가 박자에 맞으면 기록에서 0.1초(연달아 맞추면 0.25초)를 빼고 신명(spirit)이 쌓인다. 신명이 오르면 악기가 늘고
- * 장단이 빨라진다. 틀리면 0으로 돌아가 장구만 남는다. 음악의 시계(mus)는 화면을 그릴 때마다 조금 앞의
- * 소리를 미리 예약하므로, 화면이 잠깐 끊겨도 장단이 흔들리지 않는다.
+ * 신명 장단: 모든 입력은 박자에 맞아야 받아 준다. 어긋나면 맞는 버튼이어도 통과하지 못하고 그 박과 다음 박을 쉰다.
+ * 고양이와 승호인은 정박, 덕돌아의 어명은 엇박(박과 박의 한가운데)이다. 누를 때는 targets()가 정한다.
+ * 맞게 누를 때마다 신명(spirit)이 쌓여 악기가 늘고 장단이 빨라진다. 틀리면 0으로 돌아가 장구만 남는다.
+ * 음악의 시계(mus)는 화면을 그릴 때마다 조금 앞의 소리를 미리 예약하므로, 화면이 잠깐 끊겨도 장단이 흔들리지 않는다.
  *
  * 그림은 tools/pixel/line.py가 만든다 (assets/img/pixel/line-*.png). 숫자를 고치면 tools/line_sim.py도 맞춘다.
  */
@@ -22,7 +23,7 @@
 
   /* ---------- 숫자 표 (난이도는 여기서 고친다. 시간 = 초) ---------- */
   const N = {
-    limit: 60,                 // 제한 시간
+    limit: 75,                 // 제한 시간
     stun: 0.4,                 // 틀리면 입력이 멈추는 시간
     raid: [0, 2, 2, 3],        // 마디마다 새치기하는 승호인 수
     hp: [0, 1, 2, 3],          // 그 승호인을 누르는 횟수
@@ -31,18 +32,19 @@
     slide: 0.13, leave: 0.38,  // 줄이 당겨지는 시간, 떠나는 시간 (보여 주기용)
     beat: {
       bpm: [120, 130, 140, 150],                         // 신명 단계(0~3)마다 1분에 치는 박
-      window: 0.075,                                     // 박자에서 이만큼까지 어긋나도 맞은 것으로 본다
-      bonus: 0.1, streak: 0.25,                          // 박자를 맞추면 기록에서 빼 주는 시간. 연달아 맞추면 streak. 한 박에 한 번만
-      good: 7, plain: 1, level: [0, 20, 50, 85], max: 100   // 신명: 박자에 맞음 / 그냥 맞음 / 단계가 시작되는 값
+      window: 0.12,                                      // 박자에서 이만큼까지 어긋나도 통과
+      sharp: 0.05, bonus: 0.1,                           // 이만큼 안이면 "얼쑤": 기록에서 bonus초를 빼 준다
+      rest: 1,                                           // 어긋나면 가까운 박을 놓치고, 이만큼의 박을 더 쉰다
+      good: 7, plain: 4, off: -10, level: [0, 20, 50, 85], max: 100   // 신명: 얼쑤 / 통과 / 어긋남 / 단계가 시작되는 값
     },
-    intro: 1.0, win: 1.3, lose: 1.3, lock: 0.6
+    intro: 1.38, win: 1.3, lose: 1.3, lock: 0.6
   };
   const PART = 10, TOTAL = N.raid.length * PART;
-  // 6000(10초)은 서버가 받는 최대 점수다.
-  // 완주 = 1000 + 남은 시간(0.01초마다 1점), 시간 초과 = 들여보낸 사람 × 10. config.js의 scoreText가 되돌린다.
-  const toScore = (cs, passed) => (cs != null ? Math.min(6000, 1000 + Math.round(N.limit * 100) - cs) : passed * 10);
+  // 완주 = 10000 - 걸린 시간(0.01초 단위), 시간 초과 = 들여보낸 사람 × 10. config.js의 scoreText가 되돌린다.
+  // 서버가 받는 최대 점수는 9000(10초)이다.
+  const toScore = (cs, passed) => (cs != null ? Math.min(9000, 10000 - cs) : passed * 10);
 
-  const W = 360, H = 480, SCALE = 2, FLOOR = 386;        // FLOOR 아래는 버튼 자리
+  const W = 360, H = 480, SCALE = 2, FLOOR = 386, LANE = 377;   // FLOOR 아래는 버튼 자리, LANE = 박자 줄
   const CELL = 244, CW = 160, RW = 176;                  // 그림 한 칸: 높이, 고양이·덕돌아 너비, 승호인 너비
   const SPOT = [[112, 374, 1], [220, 342, 0.9], [300, 316, 0.8]];   // 줄 선 자리: 발바닥 x, y, 크기
   const SHADE = [null, "#4a3e5c", "#88809c"];            // 둘째·셋째 실루엣 색
@@ -80,6 +82,7 @@
     anger: [{ f: 220, to: 110, d: 0.3, w: "sawtooth", v: 0.11 }, { f: 165, to: 82, at: 0.12, d: 0.26, w: "square", v: 0.06 }],
     part: tune([659, 880, 1175], 0.06, 0.1, "square", 0.06),
     good: [{ f: 1568, d: 0.05, w: "sine", v: 0.1 }, { f: 2093, at: 0.04, d: 0.09, w: "sine", v: 0.1 }],
+    off: [{ f: 210, to: 170, d: 0.07, w: "square", v: 0.05 }],
     up: tune([587, 784, 880, 1175], 0.05, 0.09, "square", 0.06),
     win: [...tune([523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.17, "square", 0.07), ...ring(0.66, 0.12)],
     lose: tune([392, 330, 262, 196], 0.16, 0.18, "triangle", 0.16)
@@ -95,7 +98,12 @@
   // 태평소 가락: 네 장단, 칸마다 음 높이("." = 이어짐). 다섯 음(레 미 솔 라 시)만 쓴다
   const PIPE = "a..b.aG..E..|G.aG.ED..E..|D..E.Ga..b.a|G.EG.aG.....".replace(/\|/g, "");
   const PITCH = { D: 587, E: 659, G: 784, a: 880, b: 988 };
-  function notesAt(n, level, len) {
+  const TTAK = [{ f: 1320, to: 880, d: 0.06, w: "square", v: 0.07 }, { f: 2640, d: 0.05, w: "sine", v: 0.08 }];
+  function notesAt(n, level, len, duck) {
+    if (duck) {                                          // 어명: 다른 가락을 멈추고 "쿵 - 딱"만. 누를 때는 "딱"이다
+      if (n % 3 === 0) return level >= 1 ? [KUNG, { f: 92, to: 48, d: 0.24, w: "triangle", v: 0.3 }] : [KUNG];
+      return n % 3 === 1 ? TTAK.map((v) => ({ ...v, at: len / 2 })) : [];
+    }
     const i = n % 12, out = [...(JANGGU[PAT.janggu[i]] || [])];
     if (level >= 1 && PAT.buk[i] === "B") out.push({ f: 92, to: 48, d: 0.24, w: "triangle", v: 0.34 });
     if (level >= 2 && PAT.gwari[i] === "g") { const v = i % 3 ? 0.012 : 0.022; out.push({ f: 1480, d: 0.09, w: "square", v }, { f: 2217, d: 0.07, w: "square", v: v * 0.7 }); }
@@ -105,7 +113,7 @@
     }
     return out;
   }
-  const BEST = `best:${GAME}:${TOTAL}:beat`;               // 줄 만드는 규칙이 바뀌면 끝 이름을 바꿔 새로 시작한다. 완주 최고 기록 (0.01초 단위 정수)
+  const BEST = `best:${GAME}:${TOTAL}:beat2`;               // 줄 만드는 규칙이 바뀌면 끝 이름을 바꿔 새로 시작한다. 완주 최고 기록 (0.01초 단위 정수)
 
   /* ---------- 줄 만들기 (tools/line_sim.py의 make와 같은 규칙) ---------- */
 
@@ -143,7 +151,7 @@
   let scene, sceneT, line, at, done, clock, cs;          // done = 어명을 몇 개 눌렀나, cs = 완주 시간(0.01초)
   let stunT, slideT, hitT, forgiveT, sayT, animT, downT, down;
   let leavers, hearts, splits, wrongs;
-  let mus, spirit, bonus, onBeat, run, claimed, cheers, goodT, upT;   // mus = 음악 시계, bonus = 빼 준 시간, claimed = 마지막으로 맞춘 박의 시각
+  let mus, spirit, bonus, onBeat, offBeat, restUntil, claimed, cheers, goodT, upT;   // mus = 음악 시계, bonus = 빼 준 시간, claimed = 마지막으로 쓴 박의 시각, onBeat = 얼쑤 횟수, offBeat = 어긋난 횟수
   let last = 0;
 
   function newGame() {
@@ -152,7 +160,7 @@
     leavers = []; hearts = []; splits = [];
     wrongs = { cat: 0, duck: 0, raider: 0 };
     mus = { t: 0, n: 0, next: 0, len: 60 / N.beat.bpm[0] / 3, beats: [] };
-    spirit = 0; bonus = 0; onBeat = 0; run = 0; claimed = -9; cheers = []; goodT = upT = 0;
+    spirit = 0; bonus = 0; onBeat = 0; offBeat = 0; restUntil = 0; claimed = -9; cheers = []; goodT = upT = 0;
     setScene("intro"); say("줄을 서시오!");
     updateHud();
   }
@@ -178,23 +186,47 @@
         mus.beats.push(mus.next); if (mus.beats.length > 4) mus.beats.shift();
       }
       const wait = Math.max(0, mus.next - mus.t);
-      if (mus.next > mus.t - 0.05) C.sound.play(notesAt(mus.n, level(), mus.len).map((v) => ({ ...v, at: (v.at || 0) + wait })));
+      if (mus.next > mus.t - 0.05) C.sound.play(notesAt(mus.n, level(), mus.len, offbeat()).map((v) => ({ ...v, at: (v.at || 0) + wait })));
       mus.next += mus.len; mus.n++;
     }
   }
-  // 맞게 누를 때마다 부른다. 가장 가까운 박과의 차이를 보고, 한 박에 한 번만 쳐 준다(연타로 벌지 못하게).
-  function groove() {
-    const t = mus.t + since(), was = level();
-    const b = [...mus.beats, nextBeat()].reduce((a, v) => (Math.abs(v - t) < Math.abs(a - t) ? v : a));
-    const hit = Math.abs(b - t) <= N.beat.window && Math.abs(b - claimed) > 0.1;
-    if (hit) {
-      claimed = b; onBeat++; goodT = 0.2;
-      const got = run ? N.beat.streak : N.beat.bonus;
-      bonus += got; run++;
-      cheers = [{ text: ["얼쑤!", "좋다!", "지화자!", "잘한다!"][onBeat % 4], sub: `−${got}초`, t: 0 }];
+  const offbeat = () => scene === "run" && !!front() && front().type === "duck";
+  // 눌러야 하는 시각들. 정박이면 박 그대로, 엇박이면 박과 박의 한가운데
+  function targets() {
+    const nb = nextBeat(), len = mus.len * 3, a = [...mus.beats, nb, nb + len, nb + len * 2, nb + len * 3];
+    return offbeat() ? a.slice(1).map((v, i) => (v + a[i]) / 2) : a;
+  }
+  // 지금과 가장 가까운 때. 이미 쓴 것이면 null
+  function nearBeat() {
+    const t = mus.t + since();
+    const b = targets().reduce((a, v) => (Math.abs(v - t) < Math.abs(a - t) ? v : a));
+    return Math.abs(b - claimed) < 0.1 ? null : { b, gap: Math.abs(b - t) };
+  }
+  const resting = () => mus.t + since() < restUntil;
+  const open = () => { const n = nearBeat(); return !!n && !resting() && n.gap <= N.beat.window; };   // 지금 누르면 받아 주는가
+
+  // 누른 때를 판정한다. 받아 주면 어긋난 정도(초), 아니면 null. 한 박에 한 번만 받는다.
+  function onTime() {
+    if (resting()) return null;
+    const n = nearBeat();
+    if (!n) return null;                                 // 같은 박에 두 번 누른 것은 그냥 무시한다
+    claimed = n.b;
+    if (n.gap <= N.beat.window) return n.gap;
+    offBeat++; restUntil = n.b + N.beat.rest * mus.len * 3 + N.beat.window;
+    spirit = Math.max(0, spirit + N.beat.off);
+    cheers = [{ text: "어긋남!", sub: "한 박 쉬고", bad: true, t: 0 }];
+    sfx("off");
+    return null;
+  }
+  // 박자에 맞고 버튼도 맞았을 때
+  function groove(gap) {
+    const was = level(), sharp = gap <= N.beat.sharp;
+    if (sharp) {
+      onBeat++; bonus += N.beat.bonus; goodT = 0.2;
+      cheers = [{ text: ["얼쑤!", "좋다!", "지화자!", "잘한다!"][onBeat % 4], sub: `−${N.beat.bonus}초`, t: 0 }];
       sfx("good");
-    } else run = 0;
-    spirit = Math.min(N.beat.max, spirit + (hit ? N.beat.good : N.beat.plain));
+    }
+    spirit = Math.min(N.beat.max, spirit + (sharp ? N.beat.good : N.beat.plain));
     if (level() > was) { upT = 0.5; sfx("up"); }
   }
 
@@ -216,7 +248,7 @@
   }
   function wrong() {
     const p = front();
-    stunT = N.stun; hitT = 0; wrongs[p.type]++; spirit = 0; run = 0;
+    stunT = N.stun; hitT = 0; wrongs[p.type]++; spirit = 0;
     if (p.type === "duck") { done = 0; sfx("anger"); } else sfx("wrong");
   }
 
@@ -226,10 +258,11 @@
     if (state !== "play") return;
     down = k; downT = 0.1;
     if (scene !== "run" || stunT > 0) return;
-    const p = front();
+    const p = front(), gap = onTime();
+    if (gap == null) return;
     if (p.type === "raider") { wrong(); return; }
     if (k !== (p.type === "cat" ? p.k : p.order[done])) { wrong(); return; }
-    groove();
+    groove(gap);
     if (p.type === "cat") {
       sfx("cat" + k);
       for (let i = 0; i < 4; i++) hearts.push({ x: SPOT[0][0] + 18 + i * 16, y: 176 - (i % 2) * 18, vx: 30 + i * 16, r: [11, 7, 9, 5][i], t: -i * 0.03 });
@@ -243,11 +276,11 @@
   function tap() {
     if (state !== "play" || scene !== "run" || stunT > 0) return;
     const p = front();
-    if (p.type !== "raider") {                           // 고양이·덕돌아를 때리면 틀린 것. 마구 연타하면 저절로 풀리는 것을 막는다
-      if (forgiveT <= 0) wrong();
-      return;
-    }
-    groove();
+    if (p.type !== "raider" && forgiveT > 0) return;     // 승호인을 막 무찌르고 남은 연타
+    const gap = onTime();
+    if (gap == null) return;
+    if (p.type !== "raider") { wrong(); return; }        // 고양이·덕돌아를 때리면 틀린 것
+    groove(gap);
     p.hp--; hitT = 0.14;
     if (p.hp > 0) { sfx("hit"); return; }
     sfx("ko"); pass(3); forgiveT = N.forgive;
@@ -307,9 +340,9 @@
   }
   function shadow(x, y, k) { ctx.fillStyle = "rgba(90,60,30,.25)"; ctx.beginPath(); ctx.ellipse(x, y, 46 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill(); }
 
-  // 박과 박 사이의 어디쯤인가 (0 = 박자, 1에 가까울수록 다음 박 직전)
+  // 누를 때와 누를 때 사이의 어디쯤인가 (0 = 지금이 누를 때, 1에 가까울수록 다음 박 직전)
   function phase() {
-    const a = [...mus.beats, nextBeat()], i = a.findIndex((v) => v > mus.t);
+    const a = targets(), i = a.findIndex((v) => v > mus.t);
     return i > 0 ? (mus.t - a[i - 1]) / (a[i] - a[i - 1]) : 0;
   }
   // 줄 전체가 박자에 맞춰 들썩인다. 신명이 오를수록 높이 뛴다.
@@ -349,7 +382,7 @@
     const w = order.length * 34 + 12, x0 = Math.min(190, W - 8 - w);
     ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(x0 + 12, 113); ctx.lineTo(x0 + 32, 113); ctx.lineTo(150, 136); ctx.fill();
     box(x0, 56, w, 60, 6, INK); box(x0 + 2, 58, w - 4, 56, 5, "#fcf4dc");
-    text(stunT > 0 ? "무엄하다! 처음부터!" : "어명이다!", x0 + w / 2, 69, stunT > 0 ? 11 : 13, "#aa2428");
+    text(stunT > 0 ? "무엄하다! 처음부터!" : "어명이다! 엇박으로!", x0 + w / 2, 69, 11, "#aa2428");
     order.forEach((k, i) => {
       const x = x0 + 9 + i * 34;
       if (i === done) box(x - 2, 80, 32, 32, 4, "#ffd65c");
@@ -385,20 +418,24 @@
       text(name, x + 23.5, 31, 9, on ? INK : "#d8c8c0");
     });
   }
-  // 박자 줄: 양쪽에서 오는 표시가 가운데 북에서 만나는 순간이 박자다 (소리를 꺼도 맞출 수 있다)
+  // 박자 줄: 양쪽에서 오는 표시가 가운데 칸에 들어왔을 때만 통과한다 (소리를 꺼도 맞출 수 있다)
   function drawBeat() {
-    ctx.fillStyle = "#2c1c1e"; ctx.fillRect(0, FLOOR, W, 12);
+    ctx.fillStyle = "#2c1c1e"; ctx.fillRect(0, LANE, W, 20);
+    const can = state === "play" && scene === "run" && stunT <= 0 && open(), half = Math.round(N.beat.window * 130);
+    ctx.fillStyle = can ? "#6f8f4a" : resting() ? "#6a3034" : "#54393a"; ctx.fillRect(W / 2 - half, LANE, half * 2, 20);   // 이 안에 표시가 들어오면 누를 때
     if (scene === "intro" || scene === "run") {
-      const nb = nextBeat(), len = mus.len * 3;
-      [...mus.beats, nb, nb + len, nb + len * 2].forEach((b) => {
+      const off = offbeat();
+      if (off) text("엇박", 24, LANE + 10, 13, "#8fd0ff");
+      targets().forEach((b) => {
         const d = Math.round((b - mus.t) * 130);
-        if (d < 0 || d > 170) return;
-        ctx.fillStyle = "#eab842"; ctx.fillRect(W / 2 - d - 2, FLOOR + 2, 4, 8); ctx.fillRect(W / 2 + d - 2, FLOOR + 2, 4, 8);
+        if (d < 0 || d > (off ? 130 : 170)) return;
+        ctx.fillStyle = off ? "#8fd0ff" : "#eab842";     // 엇박은 하늘색
+        ctx.fillRect(W / 2 - d - 2, LANE + 2, 4, 16); ctx.fillRect(W / 2 + d - 2, LANE + 2, 4, 16);
       });
     }
     const pulse = goodT > 0 ? 3 : state === "play" && phase() < 0.2 ? 1 : 0;
-    box(W / 2 - 13 - pulse, FLOOR - pulse, 26 + pulse * 2, 12 + pulse * 2, 5, INK);
-    box(W / 2 - 11 - pulse, FLOOR + 2 - pulse, 22 + pulse * 2, 8 + pulse * 2, 4, goodT > 0 ? "#fff6c0" : "#c43a42");
+    box(W / 2 - 7 - pulse, LANE + 3 - pulse, 14 + pulse * 2, 14 + pulse * 2, 7, INK);
+    box(W / 2 - 5 - pulse, LANE + 5 - pulse, 10 + pulse * 2, 10 + pulse * 2, 5, goodT > 0 ? "#fff6c0" : "#c43a42");
   }
   // 신명이 가득하면 꽃잎이 날린다
   function drawPetals() {
@@ -411,11 +448,13 @@
 
   function drawButtons() {
     ctx.fillStyle = "#48302e"; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+    const busy = stunT > 0 || (state === "play" && resting()), can = state === "play" && scene === "run" && !busy && open();
     BTN.forEach(([col, lit], i) => {
       const x = 10 + i * 116, dn = downT > 0 && down === i ? 5 : 0;
-      box(x, 398, 108, 74, 9, INK); box(x + 2, 400 + dn, 104, 64, 8, stunT > 0 ? "#75686a" : col);
-      if (!dn && stunT <= 0) { ctx.fillStyle = lit; ctx.fillRect(x + 10, 402, 88, 2); }
-      ctx.globalAlpha = stunT > 0 ? 0.5 : 1;
+      box(x, 398, 108, 74, 9, can ? "#ffe25a" : INK);     // 누를 때가 되면 테두리가 켜진다
+       box(x + 2, 400 + dn, 104, 64, 8, busy ? "#75686a" : col);
+      if (!dn && !busy) { ctx.fillStyle = lit; ctx.fillRect(x + 10, 402, 88, 2); }
+      ctx.globalAlpha = busy ? 0.5 : 1;
       ctx.drawImage(IMG.icons, i * 28, 0, 28, 26, x + 26, 406 + dn, 56, 52);
       ctx.globalAlpha = 1;
     });
@@ -429,9 +468,9 @@
       if (state === "play") drawPetals();
       cheers.forEach((c) => {
         ctx.globalAlpha = Math.min(1, (0.45 - c.t) * 6);
-        const y = 150 - c.t * 30;                        // 왼쪽 위 빈 하늘·담 쪽에 띄워 얼굴과 어명을 가리지 않는다
+        const y = 132 - c.t * 30;                        // 왼쪽 위 빈 하늘·담 쪽에 띄워 얼굴과 어명을 가리지 않는다
         [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => text(c.text, 38 + a * 1.5, y + b * 1.5, 17, INK));
-        text(c.text, 38, y, 17, "#ffe25a");
+        text(c.text, 38, y, 17, c.bad ? "#ff9a9a" : "#ffe25a");
         text(c.sub, 38, y + 17, 12, "#ffffff");
         ctx.globalAlpha = 1;
       });
@@ -473,10 +512,10 @@
       <p class="game-stats">줄 선 ${TOTAL}명을 가장 빨리 들여보내라!</p>
       <ul class="line-who">
         <li><span>${CAT.map((n, i) => `<i class="line-cat" style="--k:${i}" title="${n}"></i>`).join("")}</span><div><b>고양이</b><br>같은 고양이 버튼</div></li>
-        <li><i class="line-face is-duck"></i><div><b>덕돌아</b><br>어명에 나온 순서대로 버튼</div></li>
+        <li><i class="line-face is-duck"></i><div><b>덕돌아</b><br>어명 순서대로, <b>엇박</b>에 버튼</div></li>
         <li><i class="line-face is-raider"></i><div><b>승호인</b><br>버튼 말고 <b>직접 눌러</b> 무찌르기</div></li>
       </ul>
-      <p class="game-stats"><b class="line-beat">박자에 맞춰</b> 누르면 기록이 줄고, 연달아 맞추면 더 준다!<br>틀리면 ${N.stun}초 멈춘다 · 제한 시간 ${N.limit}초</p>
+      <p class="game-stats"><b class="line-beat">박자에 맞춰</b> 눌러야만 통과한다!<br>어긋나면 한 박 쉰다 · 제한 시간 ${N.limit}초</p>
       <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
       <p class="game-best">내 최고 기록 <b>${best() ? sec(best()) : "없음"}</b></p>`);
   }
@@ -501,7 +540,7 @@
     show(`
       <p class="game-reason"${won ? ' style="color:#ffe08a"' : ""}>${won ? `${TOTAL}명을 모두 들여보냈다!` : `시간 초과! ${TOTAL - at}명이 남았다`}</p>
       <h3>${result}${isBest ? ' <span class="badge new">최고 기록</span>' : ""}</h3>
-      <p class="game-stats">박자 맞춤 <b class="line-beat">${onBeat}번</b>${won ? ` · ${((cs / 100) + bonus).toFixed(2)}초에서 ${bonus.toFixed(2)}초를 뺐다` : ""}</p>
+      <p class="game-stats">얼쑤! <b class="line-beat">${onBeat}번</b> (−${bonus.toFixed(1)}초) · 어긋남 ${offBeat}번</p>
       ${old && !isBest ? `<p class="game-best">내 최고 기록 <b>${sec(old)}</b></p>` : ""}
       <ul class="line-splits">${N.raid.map((_, i) => `<li>${i * PART + 1}~${(i + 1) * PART}<b>${splits[i] != null ? (splits[i] - (splits[i - 1] || 0)).toFixed(2) : "–"}</b></li>`).join("")}</ul>
       <p class="game-stats">${total ? `틀린 횟수 ${total} · 가장 많이 틀린 상대: ${{ cat: "고양이", duck: "덕돌아", raider: "승호인" }[worst]} (${wrongs[worst]})` : "한 번도 틀리지 않았다!"}</p>
@@ -556,6 +595,6 @@
   requestAnimationFrame(loop);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__line = { N, SFX, notesAt, step, start, press, tap, makeLine, toScore, best, hold() { state = "test"; }, resume() { state = "play"; },
-    get s() { return { state, scene, line, at, done, clock, cs, stunT, splits, wrongs, spirit, bonus, onBeat, mus, level: level(), phase: phase() }; } };
+  window.__line = { N, SFX, open, notesAt, step, start, press, tap, makeLine, toScore, best, hold() { state = "test"; }, resume() { state = "play"; },
+    get s() { return { state, scene, line, at, done, clock, cs, stunT, splits, wrongs, spirit, bonus, onBeat, offBeat, mus, level: level(), phase: phase() }; } };
 })();

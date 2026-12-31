@@ -18,7 +18,7 @@ game-survivor.html    미니게임 「덕돌아 서바이버」 데모 (서바�
 game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로 304×352)
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
-game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
+game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 박자에 맞춰야 통과, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
@@ -44,6 +44,7 @@ supabase/migrate-005-duckman.sql     점수판에 덕맨(duckman, 최대 20000�
 supabase/migrate-006-duckman-max.sql 덕맨 최대 점수 35000점으로 (005 다음에 실행)
 supabase/migrate-007-whack.sql       점수판에 승호인 잡기(whack, 최대 250점) 추가 (005·006 내용 포함)
 supabase/migrate-008-line.sql        점수판에 뚝벤스보른(line, 최대 6000점 = 10초 완주) 추가 (005~007 내용 포함)
+supabase/migrate-009-line-max.sql    뚝벤스보른 최대 점수 9000점으로 (005~008 내용 포함)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법

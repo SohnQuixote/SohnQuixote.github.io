@@ -5,20 +5,23 @@
 
 봇: see = 처음 보는 얼굴을 알아보고 누르는 시간, know = 다음이 무엇인지 알 때 누르는 시간, miss = 잘못 누를 확률,
 secret = 어명이 다음 고양이들의 순서임을 아는가.
+off = 박자에서 어긋나는 정도(표준편차, 초). 박자에 맞아야만 통과하므로, 알아본 뒤 오는 박에 누른다.
 사람의 속도는 짐작한 값이다. 설정끼리 견주는 용도로만 본다.
 """
 import random
 import statistics as st
 
-LIMIT = 60                       # 제한 시간(초)
+LIMIT = 75                       # 제한 시간(초)
 STUN = 0.4                       # 틀리면 버튼이 멈추는 시간
 DECREE = [3, 4, 5, 6]            # 마디 끝 어명의 길이 = 다음 마디에서 미리 알 수 있는 고양이 수 (마지막은 무작위)
 RAID = [0, 2, 2, 3]              # 마디마다 새치기하는 승호인 수
 HP = [0, 1, 2, 3]                # 그 승호인을 눌러야 하는 횟수
 BPM, LEVEL = [120, 130, 140, 150], [0, 20, 50, 85]     # 신명 단계마다 빠르기와 시작 값
-WINDOW, BONUS, STREAK = 0.075, 0.1, 0.25   # 박자로 쳐 주는 폭, 빼 주는 시간, 연달아 맞추면 빼 주는 시간
-GOOD, PLAIN = 7, 1               # 신명: 박자에 맞음 / 그냥 맞음
-MOVE, TAP = 0.12, 0.17           # 손가락을 버튼에서 캐릭터로 옮기는 시간, 연타 간격
+WINDOW, SHARP = 0.12, 0.05       # 통과시켜 주는 폭, 얼쑤로 쳐 주는 폭
+BONUS = 0.1                      # 얼쑤이면 기록에서 빼 주는 시간
+REST = 1                         # 어긋나면 가까운 박을 놓치고, 그 뒤로 이만큼의 박을 더 쉰다
+GOOD, PLAIN, OFF = 7, 4, -10     # 신명: 얼쑤 / 통과 / 어긋남
+MOVE = 0.12                      # 손가락을 버튼에서 캐릭터로 옮기는 시간
 
 
 def mix(rng, n):
@@ -51,101 +54,111 @@ def make(rng):
 
 
 class Beat:
-    """장단. 빠르기는 신명을 따라 바뀐다. 시각 t에 맞게 눌렀을 때 박자에 맞았는지 센다."""
+    """장단. 빠르기는 신명을 따라 바뀐다. 박자를 벗어나 누르면 통과하지 못하고 가까운 박을 놓친다."""
     def __init__(self):
-        self.prev, self.spirit, self.hits, self.claimed, self.saved, self.run = 0.0, 0, 0, -9, 0.0, 0
+        self.prev, self.spirit, self.sharp, self.used, self.offs, self.lock = 0.0, 0, 0, -9, 0, 0.0
+        self.half, self.last = False, 0.0
 
     def span(self):
         return 60 / BPM[sum(self.spirit >= v for v in LEVEL) - 1]
 
     def next(self, t):
+        """t 다음에 누를 때. self.last에는 그 바로 앞의 때를 적어 둔다. 덕돌아 앞에서는 엇박(half)이다."""
         while self.prev + self.span() <= t:
             self.prev += self.span()
-        return self.prev + self.span()
+        s = self.span()
+        self.last = self.prev + s * (0 if not self.half else .5 if t >= self.prev + s / 2 else -.5)
+        return self.last + s
 
     def press(self, t):
+        """통과하면 True"""
+        if t < self.lock:
+            return False
         n = self.next(t)
-        b = n if n - t < t - self.prev else self.prev
-        ok = abs(b - t) <= WINDOW and abs(b - self.claimed) > .1
-        if ok:
-            self.claimed = b; self.hits += 1; self.saved += STREAK if self.run else BONUS
-        self.run = self.run + 1 if ok else 0
-        self.spirit = min(100, self.spirit + (GOOD if ok else PLAIN))
+        b = n if n - t < t - self.last else self.last
+        if abs(b - self.used) < .1:                                  # 이미 쓴 박: 헛누름
+            return False
+        self.used = b
+        if abs(b - t) > WINDOW:
+            self.spirit = max(0, self.spirit + OFF); self.offs += 1
+            self.lock = b + REST * self.span() + WINDOW              # 쉬는 동안에는 눌러도 소용없다
+            return False
+        sharp = abs(b - t) <= SHARP
+        self.sharp += sharp
+        self.spirit = min(100, self.spirit + (GOOD if sharp else PLAIN))
+        return True
 
 
-def play(rng, see, know, miss, secret, ride=0, off=.03):
-    """(기록, 틀린 횟수, 들여보낸 수, 박자 맞춘 횟수). 기록 = 흐른 시간 - 박자로 번 시간"""
+def play(rng, see, know, miss, secret, off):
+    """(기록, 틀린 횟수, 들여보낸 수, 어긋난 횟수). 기록 = 흐른 시간 - 얼쑤로 번 시간"""
     t, wrong, done, beat = 0.0, 0, 0, Beat()
     r = lambda v: v * rng.uniform(.8, 1.3)
 
-    def good(t):
-        n = beat.next(t)
-        if n - t < ride:
-            t = max(t, n + rng.gauss(0, off))
-        beat.press(t)
-        return t
+    def hit(ready):
+        """ready부터 누를 수 있다 → 그다음 박에 맞춰 누른다. 통과한 시각을 돌려준다."""
+        while True:
+            n = beat.next(ready)
+            if ready - beat.last < .06 and abs(beat.last - beat.used) > .1:   # 박을 아주 조금 지났으면 바로 누른다
+                n = ready
+            at = max(ready, n + rng.gauss(0, off * (1.4 if beat.half else 1)))      # 엇박은 더 어긋나기 쉽다고 본다
+            if beat.press(at):
+                return at
+            ready = max(at + .1, beat.lock)
     for who in make(rng):
+        beat.half = who[0] == "덕돌아"
         if who[0] == "고양이":
             t += r(know if secret and who[2] else see)
             while rng.random() < miss:
-                t += STUN + r(see * .6); wrong += 1; beat.spirit = beat.run = 0
-            t = good(t)
+                t = hit(t) + STUN + r(see * .3); wrong += 1; beat.spirit = 0
+            t = hit(t)
         elif who[0] == "승호인":
             t += r(see) + MOVE
-            if rng.random() < miss * 2:                              # 무심코 버튼을 누름
-                t += STUN; wrong += 1; beat.spirit = beat.run = 0
             for i in range(who[1]):
-                t = good(t + (r(TAP) if i else 0))
-            t += MOVE
+                t = hit(t + (.1 if i else 0))
         else:
             i = 0
             t += r(see) * 1.3
             while i < len(who[1]):
-                t += r(know)
+                t = hit(t + r(know))
                 if rng.random() < miss:
-                    t += STUN; wrong += 1; i = 0; beat.spirit = beat.run = 0    # 처음부터 다시
+                    t += STUN; wrong += 1; i = 0; beat.spirit = 0    # 처음부터 다시
                 else:
-                    t = good(t); i += 1
-        if t - beat.saved >= LIMIT:
-            return LIMIT, wrong, done, beat.hits
+                    i += 1
+        if t - beat.sharp * BONUS >= LIMIT:
+            return LIMIT, wrong, done, beat.offs
         done += 1
-    return t - beat.saved, wrong, done, beat.hits
+    return t - beat.sharp * BONUS, wrong, done, beat.offs
 
 
-def mash(rng):
-    """보지 않고 세 버튼과 캐릭터를 아무렇게나 누르는 봇 (0.08초 간격)"""
-    t, done = 0.0, 0
+def mash(rng, gap):
+    """누구인지는 바로 알아보지만 박자는 무시하고 맞는 버튼을 gap초마다 두드리는 봇"""
+    t, done, beat = 0.0, 0, Beat()
     for who in make(rng):
-        need = [who[1]] if who[0] == "고양이" else [3] * who[1] if who[0] == "승호인" else who[1]
-        i = 0
-        while i < len(need):
-            t += .08
-            if rng.randrange(4) == need[i]:
-                i += 1
-            else:
-                t += STUN
-                i = 0 if who[0] == "덕돌아" else i
-            if t >= LIMIT:
-                return LIMIT, 0, done, 0
+        beat.half = who[0] == "덕돌아"
+        need = 1 if who[0] == "고양이" else who[1] if who[0] == "승호인" else len(who[1])
+        while need:
+            t += gap * rng.uniform(.8, 1.2)
+            need -= beat.press(t)
+            if t - beat.sharp * BONUS >= LIMIT:
+                return LIMIT, 0, done, beat.offs
         done += 1
-    return t, 0, done, 0
+    return t - beat.sharp * BONUS, 0, done, beat.offs
 
 
-BOTS = [("처음 하는 사람", .80, .60, .10, False), ("익숙한 사람", .52, .34, .05, False), ("익숙한 사람 + 박자", .52, .34, .05, False, .25, .04),
-        ("고수", .38, .20, .025, False), ("고수 + 박자", .38, .20, .025, False, .2), ("고수 + 박자 + 비밀", .38, .20, .025, True, .2),
-        ("실수 없는 봇", .30, .13, 0, True), ("실수 없는 봇 + 박자", .30, .13, 0, True, .2, .01)]
+BOTS = [("처음 하는 사람", .70, .55, .08, False, .07), ("익숙한 사람", .45, .30, .04, False, .05),
+        ("고수", .33, .20, .02, False, .035), ("고수 + 비밀", .33, .20, .02, True, .035), ("실수 없는 봇", .25, .13, 0, True, .01)]
+
 
 if __name__ == "__main__":
     def show(name, runs):
         ok = [t for t, _, d, _ in runs if d == 40]
         s = sorted(ok)
         print(f"{name:16s} 완주 {len(ok) / len(runs):4.0%}", f"중앙값 {st.median(s):5.1f}초  최고 {s[0]:5.1f}초" if s else "-",
-              f" 틀림 {st.mean(w for _, w, *_ in runs):.1f}번  통과 {st.mean(d for *_, d, _ in runs):.0f}명  박자 {st.mean(h for *_, h in runs):.0f}번")
+              f" 틀림 {st.mean(w for _, w, *_ in runs):.1f}번  통과 {st.mean(d for *_, d, _ in runs):.0f}명  어긋남 {st.mean(h for *_, h in runs):.0f}번")
     rng = random.Random(1)
     for name, *b in BOTS:
         show(name, [play(rng, *b) for _ in range(2000)])
-    for s in (0, .2, .4, .6):
-        STUN = s
-        show(f"마구 누르기({s}초 벌)", [mash(rng) for _ in range(500)])
+    for g in (.08, .15, .25, .35):
+        show(f"박자 무시 {g}초마다", [mash(rng, g) for _ in range(500)])
     line = make(random.Random(7))
     print(" ".join("설인흑"[w[1]] if w[0] == "고양이" else f"승{w[1]}" if w[0] == "승호인" else "덕(" + "".join("설인흑"[i] for i in w[1]) + ")\n" for w in line))
