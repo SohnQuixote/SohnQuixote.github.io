@@ -9,10 +9,12 @@
  * 맞게 누르면 at이 곧바로 늘어난다. 떠나는 모습(leavers)과 줄이 당겨지는 움직임(slideT)은
  * 보여 주기만 하고 다음 입력을 막지 않는다.
  *
- * 신명 장단: 모든 입력은 박자에 맞아야 받아 준다. 어긋나면 맞는 버튼이어도 통과하지 못하고 그 박과 다음 박을 쉰다.
+ * 노래: 모든 입력은 박자에 맞아야 받아 준다. 어긋나면 맞는 버튼이어도 통과하지 못하고 그 박과 다음 박을 쉰다.
  * 고양이와 승호인은 정박, 덕돌아의 어명은 엇박(박과 박의 한가운데)이다. 누를 때는 targets()가 정한다.
- * 맞게 누를 때마다 신명(spirit)이 쌓여 악기가 늘고 장단이 빨라진다. 틀리면 0으로 돌아가 장구만 남는다.
- * 음악의 시계(mus)는 화면을 그릴 때마다 조금 앞의 소리를 미리 예약하므로, 화면이 잠깐 끊겨도 장단이 흔들리지 않는다.
+ * 노래의 가락은 언제나 "누를 때"마다 음을 하나씩 낸다. 가락을 따라 누르면 맞는다. 덕돌아가 나오면 가락도 엇박으로 옮겨 간다.
+ * 빠르기는 마디(10명)마다 조금씩 오른다. 맞게 누를 때마다 신명(spirit)이 쌓여 악기가 늘고, 틀리면 0으로 돌아가 가락만 남는다.
+ * 음악의 시계(mus.t)는 "귀에 들리는 때"다. 소리가 늦게 나오는 기기에서는 그만큼 일찍 예약한다(sound.lag).
+ * 화면을 그릴 때마다 조금 앞의 소리를 미리 예약하므로, 화면이 잠깐 끊겨도 노래가 흔들리지 않는다.
  *
  * 그림은 tools/pixel/line.py가 만든다 (assets/img/pixel/line-*.png). 숫자를 고치면 tools/line_sim.py도 맞춘다.
  */
@@ -31,13 +33,13 @@
     forgive: 0.35,             // 승호인을 무찌른 직후 남은 연타는 벌하지 않는 시간
     slide: 0.13, leave: 0.38,  // 줄이 당겨지는 시간, 떠나는 시간 (보여 주기용)
     beat: {
-      bpm: [120, 130, 140, 150],                         // 신명 단계(0~3)마다 1분에 치는 박
-      window: 0.12,                                      // 박자에서 이만큼까지 어긋나도 통과
-      sharp: 0.05, bonus: 0.1,                           // 이만큼 안이면 "얼쑤": 기록에서 bonus초를 빼 준다
+      bpm: [100, 108, 116, 124],                         // 마디(10명)마다 1분에 치는 박
+      window: 0.15,                                      // 박자에서 이만큼까지 어긋나도 통과
+      sharp: 0.06, bonus: 0.1,                           // 이만큼 안이면 "얼쑤": 기록에서 bonus초를 빼 준다
       rest: 1,                                           // 어긋나면 가까운 박을 놓치고, 이만큼의 박을 더 쉰다
       good: 7, plain: 4, off: -10, level: [0, 20, 50, 85], max: 100   // 신명: 얼쑤 / 통과 / 어긋남 / 단계가 시작되는 값
     },
-    intro: 1.38, win: 1.3, lose: 1.3, lock: 0.6
+    intro: 4, win: 1.3, lose: 1.3, lock: 0.6   // intro = 시작 전에 세는 박
   };
   const PART = 10, TOTAL = N.raid.length * PART;
   // 완주 = 10000 - 걸린 시간(0.01초 단위), 시간 초과 = 들여보낸 사람 × 10. config.js의 scoreText가 되돌린다.
@@ -77,7 +79,7 @@
     raider: tune([233, 311, 233], 0.07, 0.08, "sawtooth", 0.08),
     hit: [{ f: 900, to: 260, d: 0.08, w: "square", v: 0.08 }, { f: 1200, to: 1500, at: 0.05, d: 0.06, w: "sine", v: 0.1 }],
     ko: [{ f: 1000, to: 180, d: 0.12, w: "square", v: 0.09 }, { f: 400, to: 1600, at: 0.08, d: 0.22, w: "triangle", v: 0.12 }],
-    decree: [{ f: 98, d: 0.16, w: "triangle", v: 0.28 }, { f: 98, at: 0.14, d: 0.16, w: "triangle", v: 0.24 }],
+    decree: [{ f: 98, d: 0.16, w: "triangle", v: 0.28 }],
     ok: [{ f: 523, d: 0.09, w: "triangle", v: 0.18 }],
     anger: [{ f: 220, to: 110, d: 0.3, w: "sawtooth", v: 0.11 }, { f: 165, to: 82, at: 0.12, d: 0.26, w: "square", v: 0.06 }],
     part: tune([659, 880, 1175], 0.06, 0.1, "square", 0.06),
@@ -89,31 +91,54 @@
   };
   const sfx = C.sfx(SFX);
 
-  /* ---------- 신명 장단 (한 박 = 세 칸, 네 박 = 한 장단. 자진모리풍) ---------- */
+  /* ---------- 노래 (한 박 = 네 칸, 네 박 = 한 소절, 16소절 = 한 곡) ---------- */
 
-  const INST = ["장구", "북", "꽹과리", "태평소"];         // 신명 단계마다 하나씩 더해진다
-  const KUNG = { f: 130, to: 62, d: 0.15, w: "sine", v: 0.3 }, DEOK = { f: 980, to: 620, d: 0.04, w: "square", v: 0.035 };
-  const JANGGU = { D: [KUNG, DEOK], K: [KUNG], d: [DEOK] };   // 덩(양손) · 쿵(왼손) · 덕(채)
-  const PAT = { janggu: "D..K.dKdK.d.", buk: "B.....B..B..", gwari: "g.gg..g.gg.g" };
-  // 태평소 가락: 네 장단, 칸마다 음 높이("." = 이어짐). 다섯 음(레 미 솔 라 시)만 쓴다
-  const PIPE = "a..b.aG..E..|G.aG.ED..E..|D..E.Ga..b.a|G.EG.aG.....".replace(/\|/g, "");
-  const PITCH = { D: 587, E: 659, G: 784, a: 880, b: 988 };
-  const TTAK = [{ f: 1320, to: 880, d: 0.06, w: "square", v: 0.07 }, { f: 2640, d: 0.05, w: "sine", v: 0.08 }];
-  function notesAt(n, level, len, duck) {
-    if (duck) {                                          // 어명: 다른 가락을 멈추고 "쿵 - 딱"만. 누를 때는 "딱"이다
-      if (n % 3 === 0) return level >= 1 ? [KUNG, { f: 92, to: 48, d: 0.24, w: "triangle", v: 0.3 }] : [KUNG];
-      return n % 3 === 1 ? TTAK.map((v) => ({ ...v, at: len / 2 })) : [];
-    }
-    const i = n % 12, out = [...(JANGGU[PAT.janggu[i]] || [])];
-    if (level >= 1 && PAT.buk[i] === "B") out.push({ f: 92, to: 48, d: 0.24, w: "triangle", v: 0.34 });
-    if (level >= 2 && PAT.gwari[i] === "g") { const v = i % 3 ? 0.012 : 0.022; out.push({ f: 1480, d: 0.09, w: "square", v }, { f: 2217, d: 0.07, w: "square", v: v * 0.7 }); }
-    if (level >= 3) {
-      const k = n % PIPE.length, f = PITCH[PIPE[k]];
-      if (f) { let h = 1; while (h < 4 && PIPE[k + h] === ".") h++; out.push({ f: f * 0.97, to: f, d: h * len * 0.95, w: "sawtooth", v: 0.035 }); }
+  const INST = ["가락", "베이스", "화음", "합창"];        // 신명 단계마다 하나씩 더해진다
+  const STEP = 4;
+  // 가락: 한 소절에 여덟 글자. 홀수째 글자(1·3·5·7)가 네 박이고 언제나 음이 있다. 짝수째는 사이에 들어가는 꾸밈음.
+  // 소문자 = 낮은 음, 대문자 = 높은 음, "." = 쉼. 다섯 음(솔 라 시 레 미)만 쓴다.
+  const SONG = [
+    "b.bab.D.", "E.D.b.ab", "g.gag.e.", "a.b.a.d.",       // 가: 부르고
+    "b.bab.D.", "E.G.E.Db", "a.bag.e.", "g.d.g.g.",       // 가': 받고
+    "E.EDE.G.", "D.a.D.ab", "b.D.b.a.", "g.b.E.D.",       // 나: 높아졌다가
+    "E.D.b.g.", "a.aba.D.", "G.E.D.b.", "a.b.a.d."        // 나': 돌아온다
+  ].join("");
+  const PITCH = { d: 293.7, e: 329.6, g: 392, a: 440, b: 493.9, D: 587.3, E: 659.3, G: 784 };
+  // 소절마다 [베이스, 화음 두 음]
+  const CH = { G: [98, 247, 294], Em: [82.4, 247, 330], C: [130.8, 262, 330], D: [146.8, 220, 294], Bm: [123.5, 247, 294] };
+  const CHORDS = ["G", "Em", "C", "D", "G", "Em", "C", "G", "C", "D", "Bm", "Em", "C", "D", "G", "D"].map((c) => CH[c]);
+  const KICK = { f: 150, to: 50, d: 0.14, w: "sine", v: 0.26 };
+  const CLAP = [{ f: 1900, to: 700, d: 0.05, w: "square", v: 0.035 }, { f: 1330, to: 500, d: 0.07, w: "sawtooth", v: 0.035 }];
+  const TICK = { f: 5200, d: 0.03, w: "square", v: 0.012 };
+  const lead = (f, d, v) => [{ f, d, w: "square", v: v * 0.45 }, { f, d: d * 1.15, w: "triangle", v }];
+
+  // n번째 칸(0부터)에 낼 음. len = 한 칸의 길이(초), mode = 0 정박 | 1 덕돌아가 바로 뒤에 있음(엇박 예고) | 2 엇박
+  function notesAt(n, level, len, mode) {
+    const i = n % STEP, beat = Math.floor(n / STEP), chord = CHORDS[Math.floor(beat / 4) % CHORDS.length];
+    const eighth = (k) => PITCH[SONG[k % SONG.length]], main = eighth(beat * 2), out = [];
+    if (i === 0) {
+      out.push(KICK);
+      if (level >= 1 || mode === 2) out.push({ f: chord[0], d: len * 3, w: "triangle", v: 0.2 });
+      if (mode !== 2) {
+        out.push(...lead(main, len * 3.4, 0.17));
+        if (beat % 2) out.push(...CLAP);
+        if (level >= 2) chord.slice(1).forEach((f) => out.push({ f, d: len * 3, w: "triangle", v: 0.055 }));
+        if (level >= 3) out.push({ f: main * 2 * 0.94, to: main * 2, d: len * 3, w: "sine", v: 0.06 });
+      }
+    } else if (i === 2) {
+      if (mode === 2) {                                   // 엇박: "쿵(박) - 짝(가락)". 누를 때는 "짝"이다
+        out.push(...lead(main, len * 2.6, 0.2), ...CLAP);
+        if (level >= 2) chord.slice(1).forEach((f) => out.push({ f, d: len * 2, w: "triangle", v: 0.055 }));
+      } else {
+        const f = eighth(beat * 2 + 1);
+        if (f) out.push(...lead(f, len * 1.5, 0.07));     // 꾸밈음은 작게. 박자로 헷갈리지 않게
+        out.push(TICK);
+        if (mode === 1) out.push(...CLAP);
+      }
     }
     return out;
   }
-  const BEST = `best:${GAME}:${TOTAL}:beat2`;               // 줄 만드는 규칙이 바뀌면 끝 이름을 바꿔 새로 시작한다. 완주 최고 기록 (0.01초 단위 정수)
+  const BEST = `best:${GAME}:${TOTAL}:song`;               // 줄 만드는 규칙이 바뀌면 끝 이름을 바꿔 새로 시작한다. 완주 최고 기록 (0.01초 단위 정수)
 
   /* ---------- 줄 만들기 (tools/line_sim.py의 make와 같은 규칙) ---------- */
 
@@ -159,7 +184,7 @@
     stunT = hitT = forgiveT = sayT = animT = downT = 0; slideT = 1; down = -1;
     leavers = []; hearts = []; splits = [];
     wrongs = { cat: 0, duck: 0, raider: 0 };
-    mus = { t: 0, n: 0, next: 0, len: 60 / N.beat.bpm[0] / 3, beats: [] };
+    mus = { t: -0.35, n: 0, next: 0, len: 60 / N.beat.bpm[0] / STEP, beats: [], gap: null, lag: 0 };   // 첫 박이 잘리지 않게 조금 일찍 시작
     spirit = 0; bonus = 0; onBeat = 0; offBeat = 0; restUntil = 0; claimed = -9; cheers = []; goodT = upT = 0;
     setScene("intro"); say("줄을 서시오!");
     updateHud();
@@ -177,23 +202,27 @@
   const exact = () => clock + since() - bonus;            // 기록 = 흐른 시간 - 박자로 번 시간
 
   const level = () => N.beat.level.filter((v) => spirit >= v).length - 1;
-  const nextBeat = () => mus.next + ((3 - (mus.n % 3)) % 3) * mus.len;   // 아직 예약하지 않은 첫 박
+  const nextBeat = () => mus.next + ((STEP - (mus.n % STEP)) % STEP) * mus.len;   // 아직 예약하지 않은 첫 박
+  const duckAt = (i) => scene === "run" && !!line[i] && line[i].type === "duck";
   function music(dt) {
     mus.t += dt;
-    while (mus.next < mus.t + 0.12) {                    // 0.12초 앞까지 미리 예약
-      if (mus.n % 3 === 0) {                             // 빠르기는 박이 시작될 때만 바꾼다
-        mus.len = 60 / N.beat.bpm[level()] / 3;
-        mus.beats.push(mus.next); if (mus.beats.length > 4) mus.beats.shift();
+    // 소리 시계와 음악 시계의 차이. 화면 그리는 간격이 들쭉날쭉해도 박자가 고르게 들리도록 천천히 따라간다.
+    const S = C.sound, raw = S.now - mus.t;
+    mus.gap = !S.on ? null : mus.gap == null || Math.abs(raw - mus.gap) > 0.08 ? raw : mus.gap + (raw - mus.gap) * 0.05;
+    if (Math.abs(S.lag - mus.lag) > 0.015) mus.lag = S.lag;
+    while (mus.next < mus.t + 0.12 + mus.lag) {          // 0.12초 앞까지 미리 예약
+      if (mus.n % STEP === 0) {                          // 빠르기는 박이 시작될 때만 바꾼다
+        mus.len = 60 / N.beat.bpm[Math.min(N.beat.bpm.length - 1, Math.floor(at / PART))] / STEP;
+        mus.beats.push(mus.next); if (mus.beats.length > 5) mus.beats.shift();
       }
-      const wait = Math.max(0, mus.next - mus.t);
-      if (mus.next > mus.t - 0.05) C.sound.play(notesAt(mus.n, level(), mus.len, offbeat()).map((v) => ({ ...v, at: (v.at || 0) + wait })));
+      if (mus.gap != null && mus.next > mus.t - 0.05) S.play(notesAt(mus.n, level(), mus.len, duckAt(at) ? 2 : duckAt(at + 1) ? 1 : 0), mus.next + mus.gap - mus.lag);
       mus.next += mus.len; mus.n++;
     }
   }
-  const offbeat = () => scene === "run" && !!front() && front().type === "duck";
+  const offbeat = () => duckAt(at);
   // 눌러야 하는 시각들. 정박이면 박 그대로, 엇박이면 박과 박의 한가운데
   function targets() {
-    const nb = nextBeat(), len = mus.len * 3, a = [...mus.beats, nb, nb + len, nb + len * 2, nb + len * 3];
+    const nb = nextBeat(), len = mus.len * STEP, a = [...mus.beats, nb, nb + len, nb + len * 2, nb + len * 3];
     return offbeat() ? a.slice(1).map((v, i) => (v + a[i]) / 2) : a;
   }
   // 지금과 가장 가까운 때. 이미 쓴 것이면 null
@@ -212,7 +241,7 @@
     if (!n) return null;                                 // 같은 박에 두 번 누른 것은 그냥 무시한다
     claimed = n.b;
     if (n.gap <= N.beat.window) return n.gap;
-    offBeat++; restUntil = n.b + N.beat.rest * mus.len * 3 + N.beat.window;
+    offBeat++; restUntil = n.b + N.beat.rest * mus.len * STEP + N.beat.window;
     spirit = Math.max(0, spirit + N.beat.off);
     cheers = [{ text: "어긋남!", sub: "한 박 쉬고", bad: true, t: 0 }];
     sfx("off");
@@ -299,7 +328,9 @@
     if (scene === "intro" || scene === "run") music(dt);
     hearts.forEach((h) => { h.t += dt; }); hearts = hearts.filter((h) => h.t < 0.7);
     if (scene === "intro") {
-      if (sceneT >= N.intro) { setScene("run"); say(""); }
+      const len = 60 / N.beat.bpm[0], i = Math.floor(mus.t / len);
+      if (i >= 0) say(["하나", "둘", "셋", "넷!"][i] || "넷!");
+      if (mus.t >= N.intro * len - N.beat.window - 0.02) { setScene("run"); say(""); }
     } else if (scene === "run") {
       stunT = Math.max(0, stunT - dt);
       clock += dt;
@@ -452,7 +483,7 @@
     BTN.forEach(([col, lit], i) => {
       const x = 10 + i * 116, dn = downT > 0 && down === i ? 5 : 0;
       box(x, 398, 108, 74, 9, can ? "#ffe25a" : INK);     // 누를 때가 되면 테두리가 켜진다
-       box(x + 2, 400 + dn, 104, 64, 8, busy ? "#75686a" : col);
+      box(x + 2, 400 + dn, 104, 64, 8, busy ? "#75686a" : col);
       if (!dn && !busy) { ctx.fillStyle = lit; ctx.fillRect(x + 10, 402, 88, 2); }
       ctx.globalAlpha = busy ? 0.5 : 1;
       ctx.drawImage(IMG.icons, i * 28, 0, 28, 26, x + 26, 406 + dn, 56, 52);
@@ -512,10 +543,10 @@
       <p class="game-stats">줄 선 ${TOTAL}명을 가장 빨리 들여보내라!</p>
       <ul class="line-who">
         <li><span>${CAT.map((n, i) => `<i class="line-cat" style="--k:${i}" title="${n}"></i>`).join("")}</span><div><b>고양이</b><br>같은 고양이 버튼</div></li>
-        <li><i class="line-face is-duck"></i><div><b>덕돌아</b><br>어명 순서대로, <b>엇박</b>에 버튼</div></li>
+        <li><i class="line-face is-duck"></i><div><b>덕돌아</b><br>어명 순서대로, <b>엇박</b>(쿵<b>짝</b>)에 버튼</div></li>
         <li><i class="line-face is-raider"></i><div><b>승호인</b><br>버튼 말고 <b>직접 눌러</b> 무찌르기</div></li>
       </ul>
-      <p class="game-stats"><b class="line-beat">박자에 맞춰</b> 눌러야만 통과한다!<br>어긋나면 한 박 쉰다 · 제한 시간 ${N.limit}초</p>
+      <p class="game-stats"><b class="line-beat">노래에 맞춰</b> 눌러야만 통과한다!<br>어긋나면 한 박 쉰다 · 제한 시간 ${N.limit}초</p>
       <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
       <p class="game-best">내 최고 기록 <b>${best() ? sec(best()) : "없음"}</b></p>`);
   }

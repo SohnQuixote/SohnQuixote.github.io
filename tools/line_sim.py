@@ -16,11 +16,10 @@ STUN = 0.4                       # 틀리면 버튼이 멈추는 시간
 DECREE = [3, 4, 5, 6]            # 마디 끝 어명의 길이 = 다음 마디에서 미리 알 수 있는 고양이 수 (마지막은 무작위)
 RAID = [0, 2, 2, 3]              # 마디마다 새치기하는 승호인 수
 HP = [0, 1, 2, 3]                # 그 승호인을 눌러야 하는 횟수
-BPM, LEVEL = [120, 130, 140, 150], [0, 20, 50, 85]     # 신명 단계마다 빠르기와 시작 값
-WINDOW, SHARP = 0.12, 0.05       # 통과시켜 주는 폭, 얼쑤로 쳐 주는 폭
+BPM = [100, 108, 116, 124]       # 마디(10명)마다 노래의 빠르기
+WINDOW, SHARP = 0.15, 0.06       # 통과시켜 주는 폭, 얼쑤로 쳐 주는 폭
 BONUS = 0.1                      # 얼쑤이면 기록에서 빼 주는 시간
 REST = 1                         # 어긋나면 가까운 박을 놓치고, 그 뒤로 이만큼의 박을 더 쉰다
-GOOD, PLAIN, OFF = 7, 4, -10     # 신명: 얼쑤 / 통과 / 어긋남
 MOVE = 0.12                      # 손가락을 버튼에서 캐릭터로 옮기는 시간
 
 
@@ -54,13 +53,13 @@ def make(rng):
 
 
 class Beat:
-    """장단. 빠르기는 신명을 따라 바뀐다. 박자를 벗어나 누르면 통과하지 못하고 가까운 박을 놓친다."""
+    """노래의 박자. 빠르기는 마디마다 조금씩 오른다. 박자를 벗어나 누르면 통과하지 못하고 가까운 박을 놓친다."""
     def __init__(self):
-        self.prev, self.spirit, self.sharp, self.used, self.offs, self.lock = 0.0, 0, 0, -9, 0, 0.0
-        self.half, self.last = False, 0.0
+        self.prev, self.sharp, self.used, self.offs, self.lock = 0.0, 0, -9, 0, 0.0
+        self.half, self.last, self.part = False, 0.0, 0
 
     def span(self):
-        return 60 / BPM[sum(self.spirit >= v for v in LEVEL) - 1]
+        return 60 / BPM[self.part]
 
     def next(self, t):
         """t 다음에 누를 때. self.last에는 그 바로 앞의 때를 적어 둔다. 덕돌아 앞에서는 엇박(half)이다."""
@@ -80,12 +79,11 @@ class Beat:
             return False
         self.used = b
         if abs(b - t) > WINDOW:
-            self.spirit = max(0, self.spirit + OFF); self.offs += 1
+            self.offs += 1
             self.lock = b + REST * self.span() + WINDOW              # 쉬는 동안에는 눌러도 소용없다
             return False
         sharp = abs(b - t) <= SHARP
         self.sharp += sharp
-        self.spirit = min(100, self.spirit + (GOOD if sharp else PLAIN))
         return True
 
 
@@ -105,11 +103,11 @@ def play(rng, see, know, miss, secret, off):
                 return at
             ready = max(at + .1, beat.lock)
     for who in make(rng):
-        beat.half = who[0] == "덕돌아"
+        beat.half, beat.part = who[0] == "덕돌아", done // 10
         if who[0] == "고양이":
             t += r(know if secret and who[2] else see)
             while rng.random() < miss:
-                t = hit(t) + STUN + r(see * .3); wrong += 1; beat.spirit = 0
+                t = hit(t) + STUN + r(see * .3); wrong += 1
             t = hit(t)
         elif who[0] == "승호인":
             t += r(see) + MOVE
@@ -121,7 +119,7 @@ def play(rng, see, know, miss, secret, off):
             while i < len(who[1]):
                 t = hit(t + r(know))
                 if rng.random() < miss:
-                    t += STUN; wrong += 1; i = 0; beat.spirit = 0    # 처음부터 다시
+                    t += STUN; wrong += 1; i = 0    # 처음부터 다시
                 else:
                     i += 1
         if t - beat.sharp * BONUS >= LIMIT:
@@ -134,7 +132,7 @@ def mash(rng, gap):
     """누구인지는 바로 알아보지만 박자는 무시하고 맞는 버튼을 gap초마다 두드리는 봇"""
     t, done, beat = 0.0, 0, Beat()
     for who in make(rng):
-        beat.half = who[0] == "덕돌아"
+        beat.half, beat.part = who[0] == "덕돌아", done // 10
         need = 1 if who[0] == "고양이" else who[1] if who[0] == "승호인" else len(who[1])
         while need:
             t += gap * rng.uniform(.8, 1.2)
