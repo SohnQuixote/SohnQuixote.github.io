@@ -656,7 +656,7 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .home-game p { margin: 0 0 8px; font-size: 13px; color: var(--text-2); }
 .home-game p b { color: var(--red); }
 @media (max-width: 860px) {
-  .game-wrap { grid-template-columns: 1fr; }
+  .game-wrap { grid-template-columns: minmax(0, 1fr); }
   .game-hud { font-size: 12px; padding: 6px 8px; }
   .hall-list li time { display: none; }
 }
