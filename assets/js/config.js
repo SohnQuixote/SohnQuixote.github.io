@@ -70,32 +70,39 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
+  // since: 지금 버전이 시작된 시각 (첫 공개 또는 마지막 새 버전의 배포 시각). 모든 게임에 적는다. 순위는 이 뒤의 점수로만 겨루고, 먼저 등록된 점수는 명예의 전당 "예전 버전" 탭에 딱지와 함께 남는다.
+  //   게임 로직이 바뀌었고 손키호테가 새 버전이라고 명시했을 때만 배포(main 병합) 시각으로 고친다. 소리·화면만 바뀌면 그대로 둔다. 점수는 지우지 않는다.
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
       slug: "sangso", name: "상소문 받기", href: "game-sangso.html",
       desc: "하늘에서 쏟아지는 상소문과 조개를 받아라. 돌멩이는 피하고, 60초 안에 최고 점수!",
-      thumb: "assets/img/pixel/duckdol-portrait.png"
+      thumb: "assets/img/pixel/duckdol-portrait.png",
+      since: "2026-12-31T10:18:52Z"                      // 운 요소 줄이기 (이동 속도, 떨어지는 자리, 황금 조개)
     },
     {
       slug: "survivor", name: "덕돌아 서바이버", href: "game-survivor.html",
       desc: "몰려오는 승호인 병사를 5분 동안 버텨라. 2분에 조종사, 4분에 토후가 나타난다. (데모 · 1스테이지)",
-      thumb: "assets/img/pixel/survivor-thumb.png"
+      thumb: "assets/img/pixel/survivor-thumb.png",
+      since: "2026-12-21T13:36:15Z"                      // 첫 공개. 그 뒤로는 소리·화면만 바뀜
     },
     {
       slug: "duckman", name: "덕맨", href: "game-duckman.html",
       desc: "눈 내린 궁궐 미로에서 방울이 넷을 피해 엽전을 모두 모아라. 황금 방울을 울리면 처지가 뒤집힌다! (데모)",
-      thumb: "assets/img/pixel/duckman-thumb.png"
+      thumb: "assets/img/pixel/duckman-thumb.png",
+      since: "2026-12-31T08:25:54Z"                      // 조작감 개선 (모퉁이 꺾기)
     },
     {
       slug: "whack", name: "승호인 잡기", href: "game-whack.html",
       desc: "장독대에 숨어든 승호인을 40초 동안 뿅망치로 잡아라. 덕돌아는 때리면 안 된다! 마지막 5초에는 토후가 땅을 뚫고 나온다. (데모)",
-      thumb: "assets/img/pixel/whack-thumb.png"
+      thumb: "assets/img/pixel/whack-thumb.png",
+      since: "2026-12-30T10:09:24Z"                      // 첫 공개. 아직 업데이트 없음
     },
     {
       slug: "line", name: "뚝벤스보른", href: "game-line.html",
       desc: "궁궐 앞에 늘어선 40명을 가장 빨리 들여보내라. 고양이는 같은 버튼, 덕돌아는 어명대로 엇박에, 새치기하는 승호인은 직접 눌러 무찌른다! 노래에 맞춰 눌러야만 통과한다. (데모)",
       thumb: "assets/img/pixel/line-thumb.png",
+      since: "2026-12-31T09:09:17Z",                     // 장구 장단 → 노래, 박자 판정 완화
       // 점수판에는 점수(높을수록 위)로 저장하고, 보여 줄 때 시간으로 되돌린다. 식은 game-line.js의 toScore와 짝이다.
       scoreText: (n) => (n >= 1000 ? ((10000 - n) / 100).toFixed(2) + "초" : Math.floor(n / 10) + "명")
     }

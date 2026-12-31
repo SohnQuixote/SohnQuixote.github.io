@@ -152,11 +152,20 @@
       .then(() => db.storage.from("images").getPublicUrl(path).data.publicUrl);
   }
 
-  // 놀이마당 점수. days가 있으면 최근 며칠 안의 점수만 (닉네임별 최고 점수 순).
-  const topScores = (game, days, limit) => (enabled
-    ? rpc("top_scores", { p_game: game, p_days: days || null, p_limit: limit || 10 })
-    : Promise.resolve([]));
-  const submitScore = (game, nickname, score) => rpc("submit_score", { p_game: game, p_nickname: nickname, p_score: score });
+  // 놀이마당 점수 (닉네임별 최고 점수 순). 기본은 지금 버전 점수만: config.js games의 since 이후에 등록된 것.
+  // days가 있으면 최근 며칠 안의 점수만, old가 true면 since 이전의 예전 버전 점수만.
+  const sinceOf = (game) => ((S.games || []).find((g) => g.slug === game) || {}).since || null;
+  function topScores(game, days, limit, old) {
+    const since = sinceOf(game);
+    if (!enabled || (old && !since)) return Promise.resolve([]);
+    return rpc("top_scores", {
+      p_game: game, p_days: days || null, p_limit: limit || 10,
+      p_since: old ? null : since, p_until: old ? since : null
+    });
+  }
+  // 돌려받는 순위도 지금 버전 점수끼리만 겨룬 것이다.
+  const submitScore = (game, nickname, score) =>
+    rpc("submit_score", { p_game: game, p_nickname: nickname, p_score: score, p_since: sinceOf(game) });
 
   window.STORE = {
     enabled, loadPosts, loadComments, render, isHtml,

@@ -120,7 +120,7 @@
     const show = (g && g.scoreText) || ((n) => n.toLocaleString());        // 시간으로 겨루는 게임은 config.js의 scoreText로 바꿔 보여 준다
     ST.topScores(game, days, limit || 10).then((rows) => {
       listEl.innerHTML = rows.length
-        ? rows.map((r, i) => `<li><b>${i + 1}</b><span>${esc(r.nickname)}</span><em>${esc(show(Number(r.score)))}</em></li>`).join("")
+        ? rows.map((r, i) => `<li><b>${i + 1}</b><span>${esc(r.nickname)}</span>${window.UI.oldTag(game, r)}<em>${esc(show(Number(r.score)))}</em></li>`).join("")
         : `<li class="empty">아직 기록이 없습니다. 첫 1등이 되어 보세요!</li>`;
     }).catch((e) => { listEl.innerHTML = `<li class="error">순위를 불러오지 못했습니다. (${esc(e.message)})</li>`; });
   }

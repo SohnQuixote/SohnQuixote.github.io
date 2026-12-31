@@ -486,15 +486,7 @@
 
   /* ---------- 명예의 전당 (오른쪽 상자) ---------- */
 
-  function loadHall() {
-    const box = $("hall-list");
-    if (!ST.enabled) { box.innerHTML = `<li class="empty">글 저장소가 연결되면 순위가 보입니다.</li>`; return; }
-    ST.topScores(GAME, 7, 10).then((rows) => {
-      box.innerHTML = rows.length
-        ? rows.map((r, i) => `<li><b>${i + 1}</b><span>${esc(r.nickname)}</span><em>${Number(r.score).toLocaleString()}</em></li>`).join("")
-        : `<li class="empty">아직 기록이 없습니다. 첫 1등이 되어 보세요!</li>`;
-    }).catch((e) => { box.innerHTML = `<li class="error">순위를 불러오지 못했습니다. (${esc(e.message)})</li>`; });
-  }
+  const loadHall = () => C.loadHall($("hall-list"), GAME, 7, 10);
 
   ready();
   loadHall();
