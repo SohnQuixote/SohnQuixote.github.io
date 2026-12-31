@@ -70,6 +70,8 @@ window.SITE = {
     anonKey: "sb_publishable_26XHWtNY3pyC4Vl-bg1FfQ_W2yfYOY_"
   },
 
+  // since(선택): 점수에 영향을 주는 마지막 업데이트가 배포된 시각. 이보다 먼저 등록된 점수에는 순위표에서 "예전 버전" 딱지가 붙는다.
+  //   규칙·점수·난이도·조작이 바뀌면 배포(main 병합) 시각으로 고친다. 소리·그림만 바뀌면 그대로 둔다. 점수는 지우지 않는다.
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
@@ -85,7 +87,8 @@ window.SITE = {
     {
       slug: "duckman", name: "덕맨", href: "game-duckman.html",
       desc: "눈 내린 궁궐 미로에서 방울이 넷을 피해 엽전을 모두 모아라. 황금 방울을 울리면 처지가 뒤집힌다! (데모)",
-      thumb: "assets/img/pixel/duckman-thumb.png"
+      thumb: "assets/img/pixel/duckman-thumb.png",
+      since: "2026-12-31T08:25:54Z"                      // 조작감 개선 (모퉁이 꺾기)
     },
     {
       slug: "whack", name: "승호인 잡기", href: "game-whack.html",
@@ -96,6 +99,7 @@ window.SITE = {
       slug: "line", name: "뚝벤스보른", href: "game-line.html",
       desc: "궁궐 앞에 늘어선 40명을 가장 빨리 들여보내라. 고양이는 같은 버튼, 덕돌아는 어명대로 엇박에, 새치기하는 승호인은 직접 눌러 무찌른다! 노래에 맞춰 눌러야만 통과한다. (데모)",
       thumb: "assets/img/pixel/line-thumb.png",
+      since: "2026-12-31T09:09:17Z",                     // 장구 장단 → 노래, 박자 판정 완화
       // 점수판에는 점수(높을수록 위)로 저장하고, 보여 줄 때 시간으로 되돌린다. 식은 game-line.js의 toScore와 짝이다.
       scoreText: (n) => (n >= 1000 ? ((10000 - n) / 100).toFixed(2) + "초" : Math.floor(n / 10) + "명")
     }

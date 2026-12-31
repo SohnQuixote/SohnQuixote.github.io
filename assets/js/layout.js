@@ -273,7 +273,14 @@
     document.title = title + " | " + S.name;
   }
 
-  window.UI = { esc, fmtDate, isNew, boardName, qs, loadPosts, newPostUrl, renderSubFrame, icon, askPassword };
+  // 순위표 줄(top_scores의 한 줄)이 지금 버전보다 먼저 세운 기록이면 딱지 HTML, 아니면 빈 글. 기준 시각은 config.js games의 since.
+  function oldTag(slug, row) {
+    const g = S.games.find((v) => v.slug === slug);
+    return g && g.since && new Date(row.created_at) < new Date(g.since)
+      ? `<i class="old-tag" title="게임이 업데이트되기 전에 세운 기록입니다">예전 버전</i>` : "";
+  }
+
+  window.UI = { esc, oldTag, fmtDate, isNew, boardName, qs, loadPosts, newPostUrl, renderSubFrame, icon, askPassword };
 
   renderHeader();
   renderFooter();

@@ -626,6 +626,7 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hall-list li b { width: 24px; flex: none; text-align: center; color: var(--text-3); font-family: ui-monospace, Menlo, monospace; }
 .hall-list li:nth-child(-n+3) b { color: var(--red); }
 .hall-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hall-list .old-tag { flex: none; padding: 1px 5px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text-2); font-size: 11px; font-style: normal; white-space: nowrap; }
 .hall-list li em { font-style: normal; font-weight: 800; color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
 .hall-list li time { font-size: 12px; color: var(--text-3); width: 72px; text-align: right; }
 .hall-list li.empty, .hall-list li.error { color: var(--text-3); justify-content: center; border: 0; padding: 18px 0; }

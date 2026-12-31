@@ -5,7 +5,7 @@
 (function () {
   const S = window.SITE;
   const ST = window.STORE;
-  const { esc, fmtDate, renderSubFrame } = window.UI;
+  const { esc, oldTag, fmtDate, renderSubFrame } = window.UI;
 
   function syncFrame() {
     const hall = location.hash === "#hall";
@@ -53,7 +53,7 @@
       const box = document.getElementById("hall-" + g.slug);
       ST.topScores(g.slug, days || null, 10).then((rows) => {
         box.innerHTML = rows.length ? rows.map((r, i) => `
-          <li><b>${i + 1}</b><span>${esc(r.nickname)}</span><em>${esc(g.scoreText ? g.scoreText(Number(r.score)) : Number(r.score).toLocaleString())}</em><time>${fmtDate(r.created_at)}</time></li>`).join("")
+          <li><b>${i + 1}</b><span>${esc(r.nickname)}</span>${oldTag(g.slug, r)}<em>${esc(g.scoreText ? g.scoreText(Number(r.score)) : Number(r.score).toLocaleString())}</em><time>${fmtDate(r.created_at)}</time></li>`).join("")
           : `<li class="empty">아직 기록이 없습니다.</li>`;
       }).catch((e) => { box.innerHTML = `<li class="error">불러오지 못했습니다. (${esc(e.message)})</li>`; });
     });
