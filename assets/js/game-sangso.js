@@ -2,6 +2,8 @@
  * 놀이마당 1번 게임: 상소문 받기.
  * 덕돌아를 좌우로 움직여 떨어지는 상소문(+10)·조개(+30)·황금 조개(+100)를 받고 돌멩이는 피한다.
  * 60초가 지나거나 목숨 3개를 다 잃으면 끝. 연속으로 받으면 배수(10개 ×2, 20개 ×3), 놓치면 연속이 끊긴다.
+ * 운보다 실력이 점수를 정하도록: 좋은 물건은 갈 수 있는 거리에만, 물건 비율은 10개 묶음으로, 황금 조개는 연속 10개마다 나온다.
+ * 아래 숫자를 바꾸면 tools/sangso_sim.js(모의실험)와 docs/MINIGAME.md 규칙표도 함께 고친다.
  *
  * 그림은 240×320 작은 캔버스에 1픽셀 단위로 그리고, CSS로 키우면서 image-rendering: pixelated로 선명하게 둔다.
  * 덕돌아는 assets/img/pixel/duckdol-sprite.png(24×30 × 4프레임), 나머지 물건은 아래 글자 지도로 그린다.
@@ -15,6 +17,11 @@
   const W = 240, H = 320, GROUND = 296; // 땅 높이(발이 닿는 y)
   const ROUND = 60;                     // 한 판 시간(초)
   const LIVES = 3;
+  const SPEED = 200;                    // 덕돌아 이동 속도(px/초)
+  const REACH = 1.5;                    // 다음 좋은 물건까지의 거리 한도 = 그 사이에 걸어갈 수 있는 거리의 몇 배
+  const REACH_MIN = 20;                 // 거의 동시에 떨어질 때의 거리 한도(px)
+  const GOLD_COMBO = 10;                // 연속 몇 개마다 황금 조개가 하나 나오는가
+  const GOLD_MAX = 5;                   // 한 판에 나오는 황금 조개 최대 개수
 
   renderSubFrame(2, "상소문 받기", "game-sangso.html");
 
@@ -158,11 +165,14 @@
   const keys = { left: false, right: false };
   let pointerX = null;
 
+  let bag, lastGood, goldDue, goldMade; // 남은 묶음, 앞선 좋은 물건 {cx, at}, 나올 황금 조개, 나온 황금 조개
+
   function reset() {
     player = { x: W / 2, vx: 0, frameT: 0, frame: 0 };
     items = []; floats = []; dust = [];
     score = 0; lives = LIVES; combo = 0; bestCombo = 0; caught = 0;
     elapsed = 0; spawnIn = 0.6; invuln = 0; shake = 0;
+    bag = []; lastGood = null; goldDue = 0; goldMade = 0;
     updateHud();
   }
 
@@ -177,17 +187,46 @@
 
   /* ---------- 진행 ---------- */
 
+  // 물건 10개 묶음. 돌은 2개에서 시작해 최대 4개, 조개는 늘 2개, 나머지는 상소문. 순서만 섞는다.
+  function fillBag() {
+    const rocks = Math.round(Math.min(0.18 + elapsed * 0.004, 0.38) * 10);
+    bag = [...Array(rocks).fill("rock"), "shell", "shell", ...Array(8 - rocks).fill("scroll")];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+
+  function nextKind() {
+    if (goldDue > 0) { goldDue--; goldMade++; return "gold"; }
+    if (!bag.length) fillBag();
+    return bag.pop();
+  }
+
+  // 떨어질 자리(왼쪽 끝 x). 돌은 아무 데나, 좋은 물건은 앞선 좋은 물건을 받고 나서 갈 만한 곳에만.
+  function pickX(kind, img, vy) {
+    let lo = 4, hi = W - 4 - img.width;
+    if (kind === "rock") return lo + Math.random() * (hi - lo);
+    const at = elapsed + (GROUND - FH + 4) / vy; // 머리에 닿는 때(초)
+    if (lastGood) {
+      const far = Math.max(REACH_MIN, Math.abs(at - lastGood.at) * SPEED * REACH);
+      const mid = lastGood.cx - img.width / 2;
+      lo = Math.max(lo, mid - far);
+      hi = Math.min(hi, mid + far);
+    }
+    const x = lo + Math.random() * (hi - lo);
+    lastGood = { cx: x + img.width / 2, at };
+    return x;
+  }
+
   function spawn() {
-    const t = elapsed;
-    const r = Math.random();
-    const rockP = Math.min(0.18 + t * 0.004, 0.38);
-    const kind = r < 0.03 ? "gold" : r < 0.03 + rockP ? "rock" : r < 0.18 + rockP ? "shell" : "scroll";
+    const kind = nextKind();
     const img = KINDS[kind].img;
+    const vy = (55 + elapsed * 2.2) * (0.85 + Math.random() * 0.3) * (kind === "gold" ? 1.25 : 1);
     items.push({
-      kind, img,
-      x: 4 + Math.random() * (W - 8 - img.width),
+      kind, img, vy,
+      x: pickX(kind, img, vy),
       y: -img.height,
-      vy: (55 + t * 2.2) * (0.85 + Math.random() * 0.3) * (kind === "gold" ? 1.25 : 1),
       sway: kind === "scroll" ? Math.random() * Math.PI * 2 : null
     });
   }
@@ -201,7 +240,6 @@
     if (left5 !== secs && left5 >= 1 && left5 <= 5) sfx("tick");
 
     // 이동: 키보드 또는 손가락/마우스가 있는 곳을 따라간다.
-    const SPEED = 150;
     let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (!dir && pointerX != null && Math.abs(pointerX - player.x) > 2) dir = Math.sign(pointerX - player.x);
     player.vx = dir * SPEED;
@@ -238,6 +276,7 @@
         const k = KINDS[it.kind];
         if (k.good) {
           combo++; caught++;
+          if (combo % GOLD_COMBO === 0 && goldMade + goldDue < GOLD_MAX) goldDue++; // 다음 물건이 황금 조개
           if (combo === 10 || combo === 20) sfx("mult");
           else sfx(it.kind, { rate: it.kind === "scroll" ? 1 + Math.min(combo, 20) / 50 : 1 });
           bestCombo = Math.max(bestCombo, combo);
@@ -317,6 +356,7 @@
         <li>상소문 <b>+10</b> · 조개 <b>+30</b> · 황금 조개 <b>+100</b></li>
         <li>돌멩이에 맞으면 ♥ 하나를 잃는다</li>
         <li>연속으로 받으면 10개 ×2, 20개 ×3</li>
+        <li><b>${GOLD_COMBO}개 연속</b>마다 황금 조개가 나온다 (한 판 최대 ${GOLD_MAX}개)</li>
       </ul>
       <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
       <p class="game-best">내 최고 기록 <b>${Number(recall("best:" + GAME) || 0).toLocaleString()}</b>점</p>`);
@@ -462,5 +502,5 @@
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
   window.__sangso = { get state() { return state; }, get score() { return score; }, get lives() { return lives; },
-    get items() { return items; }, get player() { return player; }, end, start, setElapsed: (t) => { elapsed = t; } };
+    get items() { return items; }, get player() { return player; }, get combo() { return combo; }, get goldMade() { return goldMade; }, end, start, setElapsed: (t) => { elapsed = t; } };
 })();
