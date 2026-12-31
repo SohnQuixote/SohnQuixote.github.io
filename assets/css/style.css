@@ -552,10 +552,11 @@ footer { margin-top: 40px; }
 .line-stage { touch-action: none; }
 .line-stage .game-tools { top: 4px; right: 4px; gap: 4px; }
 .line-stage .game-tool { width: 30px; height: 30px; }
-.line-stage .surv-banner { top: 11%; padding: 4px 8px; font-size: clamp(15px, 4.4vw, 22px); }
+.line-stage .surv-banner { top: 10%; padding: 4px 8px; font-size: clamp(15px, 4.4vw, 22px); }
 .line-stage .game-overlay { gap: 9px; padding: 12px; overflow-y: auto; justify-content: safe center; background: rgba(8, 15, 32, .88); }
 .line-who { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: #dfe3ec; text-align: left; }
 .line-who li { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; line-height: 1.5; }
+.line-beat { color: var(--gold-2); }
 .line-who b { color: var(--gold-2); }
 .line-who span { display: flex; justify-content: center; }
 .line-cat { width: 28px; height: 26px; image-rendering: pixelated; background: url(../img/pixel/line-icons.png) calc(var(--k) * -28px) 0; }
