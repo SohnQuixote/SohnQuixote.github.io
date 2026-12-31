@@ -34,6 +34,7 @@ tools/pixel/duckman.py  덕맨 도트 원본: 캐릭터·아이템·맵 → PNG,
 tools/pixel/whack.py    승호인 잡기 도트 원본: 캐릭터·아이템·장독·배경 → PNG, 시안 GIF
 tools/pixel/line.py     뚝벤스보른 도트 원본: 승호인 전신·고양이 셋·덕돌아 → PNG, 시안 GIF (linekit.py는 그리기 도구, src/는 첨부 일러. numpy 필요)
 tools/whack_sim.py      승호인 잡기 난이도 모의실험 (숫자 표를 고친 뒤 실행해 점수 분포 확인)
+tools/sangso_sim.js     상소문 받기 모의실험 (운의 크기: 받을 수 없는 물건 비율, 점수·연속·황금 조개 분포)
 tools/line_sim.py       뚝벤스보른 난이도 모의실험 (완주 시간, 마구 누르기 확인)
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
