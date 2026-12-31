@@ -15,6 +15,9 @@
   const N = {
     lives: 3,
     duckSpeed: 5.8,
+    // 조작감: 누른 방향을 기억하는 시간(초), 모퉁이를 지나친 뒤에도 꺾어 주는 거리·미리 꺾는 거리(칸),
+    // 꺾을 때 그림이 따라붙는 시간(초), 밀기로 인정하는 거리(px)와 방향이 뚜렷해야 하는 정도
+    memory: 0.6, lateTurn: 0.5, earlyTurn: 0.35, glide: 0.08, swipe: 10, swipeClear: 1.3,
     bellSpeed: 4.6, bellSpeedLate: 5, lateCoins: 40,   // 엽전이 40개 아래로 남으면 방울이가 빨라진다
     scaredSpeed: 3, tunnelSpeed: 3, eyesSpeed: 12,
     scaredTime: 7, blinkTime: 2,
@@ -113,7 +116,8 @@
 
   // 판 시작과 잡힌 뒤: 엽전은 그대로 두고 모두 제자리로
   function placeAll() {
-    duck = { cx: MAP.start[0], cy: MAP.start[1], dir: "L", p: 0, want: null, moving: false, bite: 0 };
+    duck = { cx: MAP.start[0], cy: MAP.start[1], dir: "L", p: 0, moving: false, bite: 0, ox: 0, oy: 0 };
+    press = null;
     bells = BELLS.map((b, i) => ({
       i, cx: DOOR[0], cy: DOOR[1], dir: "L", p: 0, scared: false,
       mode: i === 0 ? "out" : "home",                    // home → leave → out → (잡히면) eyes → enter → leave
@@ -134,6 +138,8 @@
     $("hud-time").textContent = mmss(clock);
   }
 
+  // 덕돌아는 꺾는 순간의 어긋남(ox, oy)이 0으로 줄어들며 부드럽게 따라붙는다
+  const duckPos = () => { const [x, y] = pos(duck); return [x + duck.ox, y + duck.oy]; };
   const pos = (e) => (e.mode && e.mode !== "out" && e.mode !== "eyes"
     ? [e.x, e.y] : [e.cx + DIR[e.dir][0] * e.p, e.cy + DIR[e.dir][1] * e.p]);
   const float = (x, y, text) => floats.push({ x, y, text, t: 0 });
@@ -159,12 +165,45 @@
     e.dir = BACK[e.dir];
   }
 
+  /* 방향 입력은 두 가지로 나눠 기억한다.
+   *   press: 방금 누른(민) 방향. 0.6초 동안만 기억해서, 한참 뒤 엉뚱한 곳에서 꺾이지 않게 한다.
+   *   held : 지금 누르고 있는 방향들(마지막에 누른 것이 앞). 길이 열리는 칸마다 꺾는다.
+   * press가 늘 먼저다. 그래서 →를 누른 채 ↑를 톡 치면 위로 꺾고, 다음 길에서 다시 오른쪽으로 간다. */
+  let press = null;
+  let heldKeys = [], swipeDir = null, swipe = null;
+  const held = () => (swipeDir ? [swipeDir, ...heldKeys] : heldKeys);
+  function steer(d) { press = { d, t: N.memory }; }
+
+  // 꺾는 칸으로 옮기고, 그림은 있던 자리에서부터 따라오게 한다
+  function cutCorner(cx, cy, d) {
+    const [x, y] = duckPos();
+    Object.assign(duck, { cx, cy, dir: d, p: 0, justCut: true });
+    duck.ox = x - cx; duck.oy = y - cy;
+    press = null;
+  }
+
   function moveDuck(dt) {
-    if (duck.want === BACK[duck.dir] && duck.p > 0) turnBack(duck);      // 뒤로 돌기는 언제든
+    const k = Math.max(0, 1 - dt / N.glide);
+    duck.ox = Math.abs(duck.ox * k) < 0.02 ? 0 : duck.ox * k;
+    duck.oy = Math.abs(duck.oy * k) < 0.02 ? 0 : duck.oy * k;
+
+    if (press && duck.p > 0) {
+      const d = press.d, next = { cx: wrap(duck.cx + DIR[duck.dir][0]), cy: duck.cy + DIR[duck.dir][1] };
+      if (d === duck.dir) press = null;
+      else if (d === BACK[duck.dir]) { turnBack(duck); press = null; }                       // 뒤로 돌기는 언제든
+      else if (duck.p <= N.lateTurn && canGo(duck, d)) cutCorner(duck.cx, duck.cy, d);       // 조금 늦게 눌러도 꺾는다
+      else if (1 - duck.p <= N.earlyTurn && canGo(next, d)) cutCorner(next.cx, next.cy, d);  // 모퉁이 직전이면 바로 꺾는다
+    }
     duck.moving = advance(duck, N.duckSpeed * dt, (e) => {
-      if (e.want && canGo(e, e.want)) e.dir = e.want;                    // 미리 꺾기: 눌러 둔 방향이 열리면 꺾는다
+      if (e.justCut) { e.justCut = false; return true; }                 // 방금 꺾었으면 누르고 있던 키가 덮어쓰지 않게
+      if (press && canGo(e, press.d)) { e.dir = press.d; press = null; }
+      else {
+        const d = held().find((h) => h !== BACK[e.dir] && canGo(e, h));
+        if (d) e.dir = d;
+      }
       return canGo(e, e.dir);
     });
+    if (press && (press.t -= dt) <= 0) press = null;
     if (duck.moving) duck.bite += dt * 14;
     // 칸의 절반을 넘어서면 그 칸의 것을 먹는다
     const half = duck.p > 0.5 ? DIR[duck.dir] : [0, 0];
@@ -291,7 +330,7 @@
     updateHud();
     if (!coins.size) { setScene("clear", N.clear); sfx("clear"); say("클리어!"); return; }
 
-    const [dx, dy] = pos(duck);
+    const [dx, dy] = duckPos();
     for (const b of bells) {
       if (b.mode !== "out") continue;
       const [x, y] = pos(b);
@@ -341,7 +380,17 @@
       else if (b.scared) put(IMG.bells, foot + (scaredT < N.blinkTime && blink ? 2 : 0), 4, SPR, x, y);
       else put(IMG.bells, d * 2 + foot, b.i, SPR, x, y);
     });
-    const [x, y] = pos(duck);
+    const [x, y] = duckPos();
+    // 기억하고 있는 방향을 작은 화살표로: 입력이 먹었는지 바로 보인다
+    const next = press ? press.d : held()[0];
+    if (next && next !== duck.dir && (scene === "run" || scene === "intro")) {
+      const [ax, ay] = DIR[next], px = Math.round((x + ax * 0.9) * T + T / 2), py = Math.round((y + ay * 0.9) * T + T / 2) + TOP;
+      ctx.fillStyle = "#fff3c4";
+      for (let i = 0; i < 4; i++) {
+        const w = 7 - i * 2, s = i;
+        if (ax) ctx.fillRect(px + ax * s, py - (w >> 1), 1, w); else ctx.fillRect(px - (w >> 1), py + ay * s, w, 1);
+      }
+    }
     if (scene === "dying") put(IMG.duck, Math.min(3, Math.max(0, Math.floor((1 - sceneT / N.dying) * 5) - 1)), 4, SPR, x, y);
     else put(IMG.duck, scene === "intro" ? 0 : Math.floor(duck.bite) % 4, ORDER.indexOf(duck.dir), SPR, x, y);
 
@@ -403,14 +452,14 @@
   function start() { newGame(); play(); C.sound.unlock().then(() => sfx("start")); }
   function pause() {
     if (state !== "play") return;
-    state = "paused";
+    state = "paused"; letGo();
     show(`<h3>잠시 멈춤</h3><button class="btn primary" type="button" data-act="resume">계속 (Space)</button>`);
   }
   function togglePause() { if (state === "play") pause(); else if (state === "paused") play(); }
 
   function end(cleared) {
     if (state === "over") return;                        // 보너스가 두 번 더해지지 않게
-    state = "over"; say("");
+    state = "over"; say(""); letGo();
     if (!cleared) sfx("over");
     const lifeB = cleared ? lives * N.lifeBonus : 0;
     const timeB = cleared ? Math.max(0, N.timeLimit - Math.floor(clock)) * N.timeBonus : 0;
@@ -444,7 +493,11 @@
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (KEYS[e.code]) {                                  // e.code라서 한글 입력 상태에서도 WASD가 된다
       if (state !== "play") return;
-      duck.want = KEYS[e.code];
+      if (!e.repeat) {
+        const d = KEYS[e.code];
+        heldKeys = [d, ...heldKeys.filter((h) => h !== d)];
+        steer(d);
+      }
     } else if (e.code === "Space" || e.code === "Enter") {
       if (e.target.closest && e.target.closest("a, button")) return;     // 버튼에 포커스가 있으면 그 버튼이 눌린다
       if (state === "ready" || state === "over") start(); else if (state === "paused") play();
@@ -455,19 +508,30 @@
     e.preventDefault();
   });
 
+  addEventListener("keyup", (e) => {
+    const d = KEYS[e.code];
+    if (!d || !heldKeys.includes(d)) return;
+    heldKeys = heldKeys.filter((h) => h !== d);
+    // ←를 누른 채 →를 잠깐 눌렀다 떼면 다시 ←로 돌아선다
+    if (!press && heldKeys[0] === BACK[duck.dir]) steer(heldKeys[0]);
+  });
+  function letGo() { heldKeys = []; swipeDir = null; swipe = null; press = null; }
+  addEventListener("blur", () => { heldKeys = []; });    // 창을 옮기면 keyup이 오지 않는다
+
   // 밀기: 손가락을 떼지 않고도 계속 방향을 바꿀 수 있다. 화면 아래 빈 곳에서 밀어도 된다.
-  let swipe = null;
   stage.addEventListener("pointerdown", (e) => {
-    if (state === "play" && !e.target.closest("button")) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (state === "play" && !swipe && !e.target.closest("button")) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   addEventListener("pointermove", (e) => {
     if (!swipe || e.pointerId !== swipe.id) return;
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
-    duck.want = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
+    const big = Math.max(Math.abs(dx), Math.abs(dy)), small = Math.min(Math.abs(dx), Math.abs(dy));
+    if (big < N.swipe || big < small * N.swipeClear) return;             // 너무 짧거나 비스듬하면 더 움직일 때까지 기다린다
+    const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
+    if (d !== swipeDir) { swipeDir = d; steer(d); }
     swipe.x = e.clientX; swipe.y = e.clientY;
   });
-  const release = (e) => { if (swipe && e.pointerId === swipe.id) swipe = null; };
+  const release = (e) => { if (swipe && e.pointerId === swipe.id) { swipe = null; swipeDir = null; } };
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
 
@@ -479,6 +543,6 @@
   requestAnimationFrame(loop);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__duckman = { SFX, step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught, bestStreak, allFours }; }, pos,
+  window.__duckman = { SFX, steer, duckPos, get press() { return press; }, step, draw, start, isRoad, N, get s() { return { state, scene, duck, bells, coins, score, lives, clock, scaredT, snack, caught, bestStreak, allFours }; }, pos,
     hold() { state = "test"; }, resume() { state = "play"; } };
 })();
