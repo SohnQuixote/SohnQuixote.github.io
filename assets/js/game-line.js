@@ -16,6 +16,8 @@
  * 음악의 시계(mus.t)는 "귀에 들리는 때"다. 소리가 늦게 나오는 기기에서는 그만큼 일찍 예약한다(sound.lag).
  * 화면을 그릴 때마다 조금 앞의 소리를 미리 예약하므로, 화면이 잠깐 끊겨도 노래가 흔들리지 않는다.
  *
+ * 연습(practice): 제한 시간·기록·순위 없이 짧은 줄로 정박 → 엇박 → 승호인을 익힌다. 규칙과 판정은 본 게임과 같다.
+ *
  * 그림은 tools/pixel/line.py가 만든다 (assets/img/pixel/line-*.png). 숫자를 고치면 tools/line_sim.py도 맞춘다.
  */
 (function () {
@@ -144,7 +146,7 @@
 
   const rnd = (n) => Math.floor(Math.random() * n);
   // 고양이 n마리를 섞는다. 세 종류가 고르게(차이 1마리 이하) 나오고, 같은 고양이가 셋 이상 이어지지 않는다.
-  // 되풀이되는 규칙은 없다.
+  // 되풀이되는 규칙은 없다. n은 4 이상이어야 한다 (3 이하는 조건을 채울 수 없어 끝나지 않는다).
   function mixCats(n) {
     const extra = rnd(3), sign = rnd(2) ? 1 : 2;          // 나누어떨어지지 않을 때 한 마리 더 나올 종류
     const a = Array.from({ length: n }, (_, i) => (extra + i * sign) % 3);
@@ -170,6 +172,13 @@
     return out;
   }
 
+  // 연습용 줄: 정박 여섯 번 → 엇박 어명 → 정박으로 돌아오기 → 엇박 한 번 더 → 승호인
+  function practiceLine() {
+    const cat = (k) => ({ type: "cat", k }), duck = () => ({ type: "duck", order: mixCats(9).slice(0, 3) });
+    const c = mixCats(9).map(cat);
+    return [...c.slice(0, 6), duck(), ...c.slice(6, 8), duck(), { type: "raider", hp: 2, max: 2 }, c[8]];
+  }
+
   /* ---------- 상태 ---------- */
 
   let state = "ready";                                   // ready | play | paused | over (화면)
@@ -177,10 +186,11 @@
   let stunT, slideT, hitT, forgiveT, sayT, animT, downT, down;
   let leavers, hearts, splits, wrongs;
   let mus, spirit, bonus, onBeat, offBeat, restUntil, claimed, cheers, goodT, upT;   // mus = 음악 시계, bonus = 빼 준 시간, claimed = 마지막으로 쓴 박의 시각, onBeat = 얼쑤 횟수, offBeat = 어긋난 횟수
+  let practice = false, gaps;                            // gaps = 연습에서 어긋난 정도(초). 늦으면 +, 빠르면 -
   let last = 0;
 
   function newGame() {
-    line = makeLine(); at = 0; done = 0; clock = 0; cs = null;
+    line = practice ? practiceLine() : makeLine(); gaps = []; at = 0; done = 0; clock = 0; cs = null;
     stunT = hitT = forgiveT = sayT = animT = downT = 0; slideT = 1; down = -1;
     leavers = []; hearts = []; splits = [];
     wrongs = { cat: 0, duck: 0, raider: 0 };
@@ -193,8 +203,8 @@
   function say(text, sec) { banner.textContent = text || ""; banner.hidden = !text; sayT = sec || 0; }
   const front = () => line[at];
   function updateHud() {
-    $("hud-left").textContent = TOTAL - at;
-    $("hud-time").textContent = (cs != null ? cs / 100 : Math.max(0, Math.min(N.limit, clock - bonus))).toFixed(2);
+    $("hud-left").textContent = line.length - at;
+    $("hud-time").textContent = (cs != null ? cs / 100 : Math.max(0, Math.min(practice ? Infinity : N.limit, clock - bonus))).toFixed(2);
   }
 
   // 지금 이 순간의 시간. 화면을 그리는 사이(1/60초)에 누른 것도 0.01초까지 가린다.
@@ -212,7 +222,7 @@
     if (Math.abs(S.lag - mus.lag) > 0.015) mus.lag = S.lag;
     while (mus.next < mus.t + 0.12 + mus.lag) {          // 0.12초 앞까지 미리 예약
       if (mus.n % STEP === 0) {                          // 빠르기는 박이 시작될 때만 바꾼다
-        mus.len = 60 / N.beat.bpm[Math.min(N.beat.bpm.length - 1, Math.floor(at / PART))] / STEP;
+        mus.len = 60 / N.beat.bpm[practice ? 0 : Math.min(N.beat.bpm.length - 1, Math.floor(at / PART))] / STEP;
         mus.beats.push(mus.next); if (mus.beats.length > 5) mus.beats.shift();
       }
       if (mus.gap != null && mus.next > mus.t - 0.05) S.play(notesAt(mus.n, level(), mus.len, duckAt(at) ? 2 : duckAt(at + 1) ? 1 : 0), mus.next + mus.gap - mus.lag);
@@ -225,11 +235,11 @@
     const nb = nextBeat(), len = mus.len * STEP, a = [...mus.beats, nb, nb + len, nb + len * 2, nb + len * 3];
     return offbeat() ? a.slice(1).map((v, i) => (v + a[i]) / 2) : a;
   }
-  // 지금과 가장 가까운 때. 이미 쓴 것이면 null
+  // 지금과 가장 가까운 때. 이미 썼거나, 마지막으로 쓴 박보다 앞이면 null (정박을 일찍 누른 직후 지나간 엇박이 켜지지 않게)
   function nearBeat() {
     const t = mus.t + since();
     const b = targets().reduce((a, v) => (Math.abs(v - t) < Math.abs(a - t) ? v : a));
-    return Math.abs(b - claimed) < 0.1 ? null : { b, gap: Math.abs(b - t) };
+    return b - claimed < 0.1 ? null : { b, gap: Math.abs(b - t), late: t > b };
   }
   const resting = () => mus.t + since() < restUntil;
   const open = () => { const n = nearBeat(); return !!n && !resting() && n.gap <= N.beat.window; };   // 지금 누르면 받아 주는가
@@ -239,11 +249,11 @@
     if (resting()) return null;
     const n = nearBeat();
     if (!n) return null;                                 // 같은 박에 두 번 누른 것은 그냥 무시한다
-    claimed = n.b;
+    claimed = n.b; gaps.push(n.late ? n.gap : -n.gap);
     if (n.gap <= N.beat.window) return n.gap;
     offBeat++; restUntil = n.b + N.beat.rest * mus.len * STEP + N.beat.window;
     spirit = Math.max(0, spirit + N.beat.off);
-    cheers = [{ text: "어긋남!", sub: "한 박 쉬고", bad: true, t: 0 }];
+    cheers = [{ text: "어긋남!", sub: n.late ? "늦었다" : "빨랐다", bad: true, t: 0 }];
     sfx("off");
     return null;
   }
@@ -254,7 +264,7 @@
       onBeat++; bonus += N.beat.bonus; goodT = 0.2;
       cheers = [{ text: ["얼쑤!", "좋다!", "지화자!", "잘한다!"][onBeat % 4], sub: `−${N.beat.bonus}초`, t: 0 }];
       sfx("good");
-    }
+    } else if (practice) cheers = [{ text: "통과", sub: gaps[gaps.length - 1] > 0 ? "조금 늦음" : "조금 빠름", t: 0 }];
     spirit = Math.min(N.beat.max, spirit + (sharp ? N.beat.good : N.beat.plain));
     if (level() > was) { upT = 0.5; sfx("up"); }
   }
@@ -263,14 +273,14 @@
     const p = front();
     leavers.push({ p, mood, t: 0 });
     at++; done = 0; slideT = 0; stunT = 0; hitT = 0;
-    if (at % PART === 0) splits.push(exact());
-    if (at === TOTAL) {
+    if (!practice && at % PART === 0) splits.push(exact());
+    if (at === line.length) {
       cs = Math.round(exact() * 100);
-      setScene("win"); say("모두 들어갔다!"); sfx("win");
+      setScene("win"); say(practice ? "연습 끝!" : "모두 들어갔다!"); sfx("win");
     } else {
       const n = front();
-      if (at % PART === 0) { say(`${at}명 통과!`, 0.7); sfx("part"); }
-      else if (n.type === "raider") { say("새치기다!", 0.6); sfx("raider"); }
+      if (!practice && at % PART === 0) { say(`${at}명 통과!`, 0.7); sfx("part"); }
+      else if (n.type === "raider") { say(practice ? "승호인을 직접 눌러라!" : "새치기다!", practice ? 1.8 : 0.6); sfx("raider"); }
       else if (n.type === "duck") { say(""); sfx("decree"); }   // 외침 띠가 어명을 가리지 않게
     }
     updateHud();
@@ -330,11 +340,11 @@
     if (scene === "intro") {
       const len = 60 / N.beat.bpm[0], i = Math.floor(mus.t / len);
       if (i >= 0) say(["하나", "둘", "셋", "넷!"][i] || "넷!");
-      if (mus.t >= N.intro * len - N.beat.window - 0.02) { setScene("run"); say(""); }
+      if (mus.t >= N.intro * len - N.beat.window - 0.02) { setScene("run"); if (practice) say("가락에 맞춰 같은 고양이!", 3); else say(""); }
     } else if (scene === "run") {
       stunT = Math.max(0, stunT - dt);
       clock += dt;
-      if (clock - bonus >= N.limit) { setScene("lose"); say("시간이 다 되었다!"); sfx("lose"); }
+      if (!practice && clock - bonus >= N.limit) { setScene("lose"); say("시간이 다 되었다!"); sfx("lose"); }
       updateHud();
     } else if (sceneT >= (scene === "win" ? N.win : N.lose)) finish();
   }
@@ -512,7 +522,7 @@
       const x = 8 + i * 50;
       box(x, 8, 47, 11, 2, INK);
       ctx.fillStyle = "#6a5254"; ctx.fillRect(x + 2, 10, 43, 7);
-      ctx.fillStyle = "#eab842"; ctx.fillRect(x + 2, 10, Math.round(43 * Math.max(0, Math.min(1, at / PART - i))), 7);
+      ctx.fillStyle = "#eab842"; ctx.fillRect(x + 2, 10, Math.round(43 * Math.max(0, Math.min(1, (practice ? (at / line.length) * N.raid.length : at / PART) - i))), 7);
     }
     drawSpirit();
     drawButtons();
@@ -536,6 +546,7 @@
   const sec = (v) => (v / 100).toFixed(2) + "초";
 
   function ready() {
+    practice = false;
     newGame(); say("");
     state = "ready";
     show(`
@@ -547,22 +558,41 @@
         <li><i class="line-face is-raider"></i><div><b>승호인</b><br>버튼 말고 <b>직접 눌러</b> 무찌르기</div></li>
       </ul>
       <p class="game-stats"><b class="line-beat">노래에 맞춰</b> 눌러야만 통과한다!<br>어긋나면 한 박 쉰다 · 제한 시간 ${N.limit}초</p>
-      <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
+      <div class="game-actions">
+        <button class="btn primary" type="button" data-act="start">시작 (Space)</button>
+        <button class="btn" type="button" data-act="drill">연습하기</button>
+      </div>
       <p class="game-best">내 최고 기록 <b>${best() ? sec(best()) : "없음"}</b></p>`);
   }
   function play() { C.sound.unlock(); overlay.hidden = true; state = "play"; canvas.focus({ preventScroll: true }); canvas.scrollIntoView({ block: "nearest" }); }
-  function start() { newGame(); play(); C.sound.unlock().then(() => sfx("start")); }
+  function start() { begin(false); }
+  function drill() { begin(true); }
+  function begin(p) { practice = p; newGame(); play(); C.sound.unlock().then(() => sfx("start")); }
   function pause() {
     if (state !== "play") return;
     state = "paused";
-    show(`<h3>잠시 멈춤</h3><button class="btn primary" type="button" data-act="resume">계속 (Space)</button>`);
+    show(`<h3>잠시 멈춤</h3><button class="btn primary" type="button" data-act="resume">계속 (Space)</button>${practice ? '<button class="btn" type="button" data-act="ready">연습 그만하기</button>' : ""}`);
   }
   function togglePause() { if (state === "play") pause(); else if (state === "paused") play(); }
 
+  // 연습 결과: 기록은 남기지 않고, 박자보다 빨리 누르는지 늦게 누르는지를 알려 준다
+  function drillResult() {
+    const mid = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] || 0, ok = Math.abs(mid) <= N.beat.sharp / 2;
+    show(`
+      <p class="game-reason" style="color:#ffe08a">연습 끝!</p>
+      <h3>얼쑤! ${onBeat}번</h3>
+      <p class="game-stats">어긋남 ${offBeat}번 · 틀림 ${wrongs.cat + wrongs.duck + wrongs.raider}번</p>
+      <p class="game-stats">${ok ? '<b class="line-beat">박자에 딱 맞게</b> 누르고 있다!' : `박자보다 <b class="line-beat">${Math.abs(mid).toFixed(2)}초 ${mid > 0 ? "늦게" : "빨리"}</b> 누르는 편이다.<br>조금 ${mid > 0 ? "서둘러" : "기다렸다가"} 눌러 보자.`}</p>
+      <div class="game-actions">
+        <button class="btn primary" type="button" data-act="start">진짜 시작 (Space)</button>
+        <button class="btn" type="button" data-act="drill">한 번 더 연습</button>
+      </div>`);
+  }
   function finish() {
     if (state === "over") return;
     state = "over"; say("");
     lockUntil = performance.now() + N.lock * 1000;
+    if (practice) { drillResult(); return; }
     const won = cs != null, old = best(), isBest = won && (!old || cs < old);
     if (isBest) C.remember(BEST, String(cs));
     const total = wrongs.cat + wrongs.duck + wrongs.raider;
@@ -589,7 +619,7 @@
   overlay.addEventListener("click", (e) => { if (locked()) { e.preventDefault(); e.stopPropagation(); } }, true);
   overlay.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
-    if (b) ({ start, resume: play })[b.dataset.act]();
+    if (b) ({ start, drill, ready, resume: play })[b.dataset.act]();
   });
 
   const KEYS = { KeyA: 0, KeyS: 1, KeyD: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
@@ -626,6 +656,6 @@
   requestAnimationFrame(loop);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__line = { N, SFX, open, notesAt, step, start, press, tap, makeLine, toScore, best, hold() { state = "test"; }, resume() { state = "play"; },
-    get s() { return { state, scene, line, at, done, clock, cs, stunT, splits, wrongs, spirit, bonus, onBeat, offBeat, mus, level: level(), phase: phase() }; } };
+  window.__line = { N, SFX, open, notesAt, step, start, drill, press, tap, makeLine, toScore, best, hold() { state = "test"; }, resume() { state = "play"; },
+    get s() { return { state, scene, line, at, done, clock, cs, stunT, splits, wrongs, spirit, bonus, onBeat, offBeat, mus, level: level(), phase: phase(), practice, gaps }; } };
 })();
