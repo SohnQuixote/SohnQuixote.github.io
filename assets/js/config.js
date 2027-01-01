@@ -49,6 +49,7 @@ window.SITE = {
         { label: "덕맨", href: "game-duckman.html" },
         { label: "승호인 잡기", href: "game-whack.html" },
         { label: "뚝벤스보른", href: "game-line.html" },
+        { label: "덕돌해전", href: "game-haejeon.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -72,6 +73,7 @@ window.SITE = {
 
   // since: 지금 버전이 시작된 시각 (첫 공개 또는 마지막 새 버전의 배포 시각). 모든 게임에 적는다. 순위는 이 뒤의 점수로만 겨루고, 먼저 등록된 점수는 명예의 전당 "예전 버전" 탭에 딱지와 함께 남는다.
   //   게임 로직이 바뀌었고 손키호테가 새 버전이라고 명시했을 때만 배포(main 병합) 시각으로 고친다. 소리·화면만 바뀌면 그대로 둔다. 점수는 지우지 않는다.
+  // hall: false(선택)는 명예의 전당에 올리지 않는 게임 (지금은 없다).
   // 놀이마당 게임. scoreText(선택)는 순위표에 점수 대신 보여 줄 글. slug는 supabase/schema.sql의 scores.game 제약, submit_score의 최대 점수와 맞춘다.
   games: [
     {
@@ -105,6 +107,17 @@ window.SITE = {
       since: "2026-12-31T09:09:17Z",                     // 장구 장단 → 노래, 박자 판정 완화
       // 점수판에는 점수(높을수록 위)로 저장하고, 보여 줄 때 시간으로 되돌린다. 식은 game-line.js의 toScore와 짝이다.
       scoreText: (n) => (n >= 1000 ? ((10000 - n) / 100).toFixed(2) + "초" : Math.floor(n / 10) + "명")
+    },
+    {
+      slug: "haejeon", name: "덕돌해전", href: "game-haejeon.html",
+      desc: "서로의 바다를 보지 못한 채 함께 포를 쏘는 해전 추리 게임. 배마다 하나씩 있는 어명을 아껴 쓰고, 승호인 함대 다섯 척을 모두 수장하라! (데모 · 혼자 하기)",
+      thumb: "assets/img/pixel/haejeon-thumb.png",
+      since: "2027-01-01T01:47:36Z",                     // 첫 공개 직전. 그 전 점수는 없다
+      // 난이도·승패·라운드를 점수 하나에 담고, 보여 줄 때 되돌린다. 식은 haejeon-rules.js의 toScore와 짝이다.
+      scoreText: (n) => {
+        const won = n >= 1000, k = won ? 1000 : 100, foe = ["수병", "함장", "토후"][Math.floor(n / k) - 1], x = (n % k) / 10;
+        return foe + (won ? ` ${60 - x}라운드` : x === 9 ? " 공멸" : ` 패배(${x}척 격침)`);
+      }
     }
   ],
 

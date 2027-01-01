@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>덕돌해전 | DuckDol.Wiki</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;700;900&family=Black+Han+Sans&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+  <header id="site-header"></header>
+  <section class="subvisual" id="subvisual"></section>
+
+  <div class="container sub-wrap">
+    <nav class="lnb" id="lnb" aria-label="하위 메뉴"></nav>
+
+    <main id="content">
+      <div class="sub-head">
+        <h2>덕돌해전</h2>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+
+      <div class="game-wrap">
+        <div class="game-stage hj-stage">
+          <div class="game-screen">
+            <div class="hj-ui" id="hj-ui">
+              <div class="hj-top"><b id="hj-round"></b><span id="hj-ammo"></span></div>
+              <canvas id="game" tabindex="0" aria-label="바다. 방향키로 칸을 옮기고 Enter로 고릅니다."></canvas>
+              <div class="hj-orders" id="hj-orders" role="group" aria-label="어명"></div>
+              <div class="hj-foot" id="hj-foot">
+                <button type="button" class="hj-mini" id="hj-swap"><span id="hj-mini-name"></span><canvas id="hj-mini"></canvas></button>
+                <div class="hj-side">
+                  <p class="hj-say" id="hj-say" aria-live="polite"></p>
+                  <div class="hj-left" id="hj-left"></div>
+                  <button type="button" class="hj-btn is-sub" id="hj-turn" hidden>방향 바꾸기</button>
+                  <button type="button" class="hj-btn" id="hj-fire"></button>
+                </div>
+              </div>
+              <div class="hj-deploy" id="hj-deploy" hidden>
+                <div class="hj-tray" id="hj-tray"></div>
+                <p class="hj-say" id="hj-tip" aria-live="polite"></p>
+                <div class="hj-row">
+                  <button type="button" class="hj-btn is-sub" id="hj-rotate">돌리기</button>
+                  <button type="button" class="hj-btn is-sub" id="hj-random">아무렇게나</button>
+                  <button type="button" class="hj-btn" id="hj-go">출항!</button>
+                </div>
+              </div>
+            </div>
+            <div class="hj-cut" id="hj-cut" hidden></div>
+            <div class="game-overlay" id="game-overlay" hidden></div>
+          </div>
+          <p class="game-help">키보드: 방향키와 Enter로 칸 고르기 · 1~5 어명 · F 발사 · T 바다 바꾸기 · R 돌리기 · Esc 메뉴 · M 소리. 포격 장면은 화면을 누르면 넘어갑니다.</p>
+        </div>
+
+        <aside class="aside-box game-hall">
+          <h3>명예의 전당 <small>최근 7일</small></h3>
+          <ol class="hall-list" id="hall-list"><li class="empty">불러오는 중…</li></ol>
+          <a class="more" href="games.html#hall">전체 순위 보기 +</a>
+          <h3 class="hj-mine">내 전적 <small>이 브라우저</small></h3>
+          <ul class="hj-record" id="hj-record"></ul>
+          <p class="hj-note">순위는 혼자 하기 점수입니다. 센 상대를 이길수록, 같은 상대면 빨리 이길수록 높습니다. 둘이 하는 비실시간 대전은 준비 중입니다.</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/game-core.js"></script>
+  <script src="assets/js/haejeon-rules.js"></script>
+  <script src="assets/js/haejeon-music.js"></script>
+  <script src="assets/js/game-haejeon.js"></script>
+</body>
+</html>
