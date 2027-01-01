@@ -19,7 +19,7 @@ game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
 game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 박자에 맞춰야 통과, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
-game-haejeon.html     미니게임 「덕돌해전」 데모 (배틀쉽 기반 해전, 봇전, 세로 9:16) · haejeon-rules.js 규칙·봇(화면과 무관) · game-haejeon.js 화면·효과음 · haejeon-music.js 노래 악보
+game-haejeon.html     미니게임 「덕돌해전」 데모 (배틀쉽 기반 해전, 봇전, 세로 9:16) · haejeon-rules.js 규칙·봇(화면과 무관) · game-haejeon.js 화면·효과음 · haejeon-music.js 노래 악보 · haejeon-match.js 비실시간 2인 대전
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)
@@ -39,6 +39,7 @@ tools/sangso_sim.js     상소문 받기 모의실험 (운의 크기: 받을 수
 tools/line_sim.py       뚝벤스보른 난이도 모의실험 (완주 시간, 마구 누르기 확인)
 tools/pixel/haejeon.py  덕돌해전 도트 원본: 두 진영의 배·표시·포스터 컷인 → PNG, 화면 시안 (src/haejeon-poster.jpg. numpy 필요)
 tools/haejeon_test.js   덕돌해전 규칙 시험 + 봇 대전 (규칙을 고치면 node로 실행)
+tools/haejeon_db_test.sh 덕돌해전 대전 시험 (시험용 DB를 띄워 규칙 대조 + 방 시험)
 tools/haejeon_sim.py    덕돌해전 모의실험 (발사 규칙: 라운드 수·무승부·역전, orders: 어명 균형. numpy 필요)
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
@@ -52,6 +53,7 @@ supabase/migrate-008-line.sql        점수판에 뚝벤스보른(line, 최대 6
 supabase/migrate-009-line-max.sql    뚝벤스보른 최대 점수 9000점으로 (005~008 내용 포함)
 supabase/migrate-010-score-versions.sql  명예의 전당 버전별 순위 (009 다음에 실행. 실행한 뒤 003~009를 다시 돌리지 않는다)
 supabase/migrate-011-haejeon.sql  덕돌해전 점수를 명예의 전당에 받기 (010 다음에 실행)
+supabase/migrate-012-haejeon-match.sql  덕돌해전 비실시간 2인 대전 (011 다음에 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
@@ -60,7 +62,7 @@ docs/GAME-DUCKMAN.md    「덕맨」 기획·결정·숫자·난이도 기록 (�
 docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/GAME-LINE.md       「뚝벤스보른」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/haejeon-plan.html  덕돌해전 기획 아티팩트 원본 (어명 시연판 포함, 배포되지 않음)
-docs/GAME-HAEJEON.md    「덕돌해전」 기획·결정·숫자·모의실험 기록: 배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전 (봇전 데모 개발함, 대전은 개발 전)
+docs/GAME-HAEJEON.md    「덕돌해전」 기획·결정·숫자·모의실험 기록: 배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전 (봇전, 대전, 관전)
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```

@@ -1,6 +1,7 @@
 /*
  * 놀이마당 「덕돌해전」 규칙과 봇. 화면을 모르는 순수한 계산만 둔다 (화면: game-haejeon.js, 기획: docs/GAME-HAEJEON.md).
- * 나중에 비실시간 대전의 서버 함수가 이 규칙을 그대로 따라야 하므로, 고치면 tools/haejeon_test.js도 함께 돌린다.
+ * 비실시간 대전은 서버가 같은 규칙으로 판정한다 (supabase/migrate-012의 _hj_order·_hj_resolve).
+ * check·resolve·seen을 고치면 둘 다 고치고 tools/haejeon_test.js와 tools/haejeon_db_test.js를 돌린다.
  *
  * 칸 번호 p = 행 * 10 + 열 (0~99). 쪽(side) 0 = 나, 1 = 상대.
  * 판 전체(game)는 JSON으로 저장할 수 있는 값만 갖는다.
@@ -43,8 +44,9 @@
   const newSide = (ships) => ({ ships: ships.map((s) => ({ r: s.r, c: s.c, v: !!s.v })), shot: zeros(), spot: zeros(), empty: zeros(), baits: [], used: SHIPS.map(() => false) });
   const newGame = (level, mine, foe) => ({ level, round: 1, over: null, sides: [newSide(mine), newSide(foe)] });
 
-  const shipAt = (side, p) => side.ships.findIndex((s, i) => cellsOf(i, s).includes(p));
-  const isSunk = (side, i) => cellsOf(i, side.ships[i]).every((p) => side.shot[p]);
+  // 대전에서는 아직 격침하지 못한 상대 배의 자리가 null로 온다
+  const shipAt = (side, p) => side.ships.findIndex((s, i) => s && cellsOf(i, s).includes(p));
+  const isSunk = (side, i) => !!side.ships[i] && cellsOf(i, side.ships[i]).every((p) => side.shot[p]);
   const alive = (side) => SHIPS.filter((_, i) => !isSunk(side, i)).length;
   const baitAt = (side, p) => side.baits.find((b) => b.p === p);
 

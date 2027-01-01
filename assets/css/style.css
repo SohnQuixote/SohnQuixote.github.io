@@ -444,7 +444,7 @@ footer { margin-top: 40px; }
 
 /* 덕돌아 서바이버: 가로 화면 */
 .game-wrap.is-wide { grid-template-columns: minmax(0, 1fr); }
-.game-wrap.is-wide .game-stage { max-width: min(960px, calc((100vh - 70px) * 16 / 9)); }
+.game-wrap.is-wide .game-stage { max-width: min(960px, calc((var(--game-vh, 100vh) - 70px) * 16 / 9)); }
 .game-wrap.is-wide .game-overlay { overflow-y: auto; justify-content: safe center; }
 .game-wrap.is-wide .game-screen { aspect-ratio: 16 / 9; background: #cdbf9f; }
 .game-wrap.is-wide .game-hall { max-width: 480px; }
@@ -501,7 +501,7 @@ footer { margin-top: 40px; }
 .game-score small { font-size: 14px; margin-left: 2px; color: #c9cfdc; }
 
 /* 덕돌아 서바이버: 휴대폰 세로 화면 (216×384) */
-.game-wrap.is-wide .game-stage.is-portrait { max-width: min(480px, calc((100vh - 70px) * 9 / 16)); }
+.game-wrap.is-wide .game-stage.is-portrait { max-width: min(480px, calc((var(--game-vh, 100vh) - 70px) * 9 / 16)); }
 .game-wrap.is-wide .game-stage.is-portrait .game-screen { aspect-ratio: 9 / 16; }
 .game-stage.is-portrait .surv-hud { flex-wrap: wrap; row-gap: 4px; }
 .game-stage.is-portrait .surv-hp { flex: 1 0 100%; max-width: none; }
@@ -511,7 +511,7 @@ footer { margin-top: 40px; }
 .game-stage.is-portrait .surv-boss { width: 70%; top: 48px; }
 
 /* 덕맨: 304×352 화면. 위 32픽셀(남은 목숨 줄)에 도구 버튼이 들어가서 미로를 가리지 않는다 */
-.duckman-stage { max-width: min(480px, calc((100vh - 120px) * 19 / 22)); touch-action: none; }
+.duckman-stage { max-width: min(480px, calc((var(--game-vh, 100vh) - 120px) * 19 / 22)); touch-action: none; }
 .duckman-stage .game-screen { aspect-ratio: 19 / 22; background: #100e1c; }
 .duckman-stage .game-tools { top: 1px; right: 2px; gap: 4px; }
 .duckman-stage .game-tool { width: 30px; height: 30px; }
@@ -597,7 +597,7 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 /* ---------- 반응형 ---------- */
 /* ---------- 놀이마당 ---------- */
 .game-wrap { display: grid; grid-template-columns: minmax(0, 480px) minmax(220px, 1fr); gap: 24px; align-items: start; }
-.game-stage { min-width: 0; max-width: min(480px, calc((100vh - 120px) * .75)); width: 100%; }
+.game-stage { min-width: 0; max-width: min(480px, calc((var(--game-vh, 100vh) - 120px) * .75)); width: 100%; }
 .game-hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--ink); color: #c9cfdc; font-size: 13px; border: 2px solid var(--ink); }
 .game-hud b { color: var(--gold-2); font-size: 16px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .hud-lives { color: #ff8a8a; letter-spacing: 2px; font-size: 15px; }
@@ -737,7 +737,7 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 }
 
 /* 놀이마당: 덕돌해전 (game-haejeon.js). 화면 안의 길이는 모두 --u(가로 360 기준 1칸)로 적어, 어떤 크기에서도 시안과 같은 비율로 보인다 */
-.hj-stage { max-width: min(480px, calc((100vh - 90px) * 9 / 16)); }
+.hj-stage { max-width: min(480px, calc((var(--game-vh, 100vh) - 90px) * 9 / 16)); }
 .hj-stage .game-screen { aspect-ratio: 9 / 16; border-top: 2px solid var(--ink); background: #28282a; container-type: inline-size; overflow: hidden; }
 .hj-ui { --u: calc(100cqw / 360); position: absolute; inset: 0; display: flex; flex-direction: column; color: #ecd6ae; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: calc(13.5 * var(--u)); line-height: 1.4; word-break: keep-all; }
 .hj-ui [hidden] { display: none !important; }
@@ -795,6 +795,9 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hj-levels button b { display: block; font: 400 18px/1.2 "Black Han Sans", sans-serif; }
 .hj-levels button:hover, .hj-levels button.is-main { background: #e24c2c; }
 .hj-pair { display: flex; gap: 10px; }
+.hj-pair .btn { white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+.hj-form .btn { justify-content: center; text-align: center; }
+#hj-mini-name { display: block; max-width: calc(160 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hj-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; text-align: left; font-size: 13.5px; line-height: 1.5; color: #ecd6ae; max-width: 350px; }
 .hj-rules li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
 .hj-rules i { width: 40px; height: 32px; background: center / contain no-repeat; image-rendering: pixelated; }
@@ -804,3 +807,26 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hj-note { margin: 0; font-size: 13px; line-height: 1.6; color: #5b6476; }
 .hj-record { list-style: none; margin: 0 0 10px; padding: 0; }
 .hj-record li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line, #ddd); font-size: 14px; }
+
+/* 덕돌해전 대전 (haejeon-match.js) */
+.hj-say { white-space: pre-line; }
+.hj-levels button.is-vs { background: #1e4854; color: #ecd6ae; border-color: #c8a472; }
+.hj-levels button small, .hj-levels button span { overflow-wrap: anywhere; }
+.hj-h { margin: 0; font: 400 26px/1.25 "Black Han Sans", sans-serif; color: #ecd6ae; overflow-wrap: anywhere; }
+.hj-stage .game-overlay h3.is-long { font-size: clamp(28px, 10cqw, 46px); line-height: 1.15; overflow-wrap: anywhere; }
+.hj-rooms { width: 100%; max-width: 340px; max-height: 58%; overflow-y: auto; text-align: left; }
+.hj-rooms h5 { margin: 10px 0 4px; font-size: 13px; color: #e8b04e; }
+.hj-rooms ul { list-style: none; margin: 0; padding: 0; }
+.hj-rooms li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #2a545e; }
+.hj-rooms li span { flex: 1; min-width: 0; }
+.hj-rooms li b { display: block; color: #ecd6ae; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj-rooms li small { color: #b9ad96; font-size: 12.5px; }
+.hj-go { flex: none; min-width: 64px; min-height: 40px; border: 2px solid #121418; background: #ecd6ae; color: #121418; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.hj-go.is-hot { background: #e24c2c; }
+.hj-form { display: grid; gap: 10px; width: 100%; max-width: 300px; text-align: left; color: #ecd6ae; font-size: 14px; }
+.hj-form label { display: grid; gap: 4px; }
+.hj-form input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; min-height: 42px; padding: 6px 10px; border: 2px solid #c8a472; background: #fff; color: #121418; font-size: 16px; }
+.hj-form .is-check { grid-template-columns: 22px 1fr; align-items: start; }
+.hj-form .is-check input { width: 18px; height: 18px; margin: 2px 0; }
+.hj-form .is-check small { display: block; color: #b9ad96; font-size: 12.5px; line-height: 1.5; }
+.turn-badge { margin-left: 8px; padding: 1px 8px; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0; white-space: nowrap; text-decoration: none; }

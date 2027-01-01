@@ -219,7 +219,25 @@
   //   - 화면 오른쪽 위에 전체 화면 버튼, 터치 기기에는 멈춤 버튼
   // opts.ratio: 게임 화면 가로/세로 비율, opts.orientation: 전체 화면일 때 돌려 고정할 방향("landscape"|"portrait"),
   // opts.onPause: 멈춤 버튼을 눌렀을 때 (멈춤↔계속은 게임이 정한다), opts.sound: true면 소리 끄기 버튼과 M 키를 단다
+  /*
+   * 게임 화면의 폭은 화면 높이에서 나온다 (세로로 한눈에 들어오게). 그런데 100vh를 그대로 쓰면, 스크롤할 때 주소창이 숨고
+   * 나타나며 창 높이를 바꾸는 휴대폰 브라우저(앱 안 브라우저 등)에서 게임이 커졌다 작아졌다 한다.
+   * 그래서 처음 잰 높이를 --game-vh로 붙잡아 두고, 손으로 만지는 기기에서는 폭이 바뀔 때(화면을 돌릴 때)만 다시 잰다.
+   */
+  function holdHeight() {
+    const root = document.documentElement; let wide = 0;
+    const measure = () => {
+      if (isTouch() && innerWidth === wide) return;
+      wide = innerWidth;
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:absolute;top:0;width:0;height:100vh;visibility:hidden";
+      root.appendChild(probe); root.style.setProperty("--game-vh", probe.offsetHeight + "px"); probe.remove();
+    };
+    measure(); addEventListener("resize", measure);
+  }
+
   function setupStage(stage, opts) {
+    holdHeight();
     stage.classList.add("game-guard");
     stage.style.setProperty("--game-ratio", opts.ratio);
     const notInput = (e) => !(e.target.closest && e.target.closest("input, textarea"));

@@ -212,9 +212,22 @@
       b.setAttribute("aria-expanded", String(open));
     }));
 
+    showTurns(el);
+
     // 검색창에 현재 검색어를 되살려 둔다.
     const q = qs("q");
     if (q) el.querySelector(".topsearch input").value = q;
+  }
+
+  // 덕돌해전 대전에서 내 차례인 방이 있으면 로고 옆에 알린다. 참가한 방이 없는 브라우저는 서버에 묻지 않는다.
+  function showTurns(el) {
+    let rooms = [];
+    try { rooms = JSON.parse(localStorage.getItem("haejeon-rooms")) || []; } catch (e) { /* 저장소를 못 쓰는 브라우저 */ }
+    if (!rooms.length || !window.STORE || !window.STORE.enabled) return;
+    window.STORE.haejeon("mine", { p_keys: rooms.map((r) => ({ code: r.code, token: r.token })) }).then((list) => {
+      const turn = list.filter((r) => r.turn), logo = el.querySelector(".logo");
+      if (turn.length && logo) logo.insertAdjacentHTML("afterend", `<a class="turn-badge" href="game-haejeon.html?s=${esc(turn[0].code)}">덕돌해전 내 차례 ${turn.length}</a>`);
+    }).catch(() => { /* 알림일 뿐이라 실패해도 조용히 넘어간다 */ });
   }
 
   /* ---------- 푸터 ---------- */

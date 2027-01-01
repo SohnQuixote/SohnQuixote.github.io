@@ -55,7 +55,7 @@
 - [x] 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타) → `game-whack.html`, 기획·숫자 `docs/GAME-WHACK.md`
   - 명예의 전당에 올리려면 `supabase/migrate-007-whack.sql` 실행 필요
 - [x] 「덕돌해전」 싱글플레이 데모 (배틀쉽 기반 해전, 봇 셋) → `game-haejeon.html`, 기획·숫자 `docs/GAME-HAEJEON.md`
-  - [ ] 비실시간 2인 대전 (기획서 6·7장)
+  - [x] 비실시간 2인 대전과 관전 (기획서 6·7·12장, `supabase/migrate-012-haejeon-match.sql`)
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)
@@ -97,6 +97,7 @@
   009 이전 파일을 베끼면 인자 3개짜리 함수가 따로 생겨 점수 등록이 모호해진다
 - [ ] `config.js`의 `games`에 추가. 점수로 겨루지 않는 게임은 `hall: false`를 적으면 명예의 전당에서 빠진다. `since`에는 **첫 공개(main 병합) 시각**을 적는다. 그래야 시험하던 점수가 예전 버전으로 빠지고, 다음 업데이트 때 고칠 자리가 생긴다
 - [ ] 순위는 공통 함수로만 다룬다: `GAME_CORE.loadHall`, `GAME_CORE.bindSubmit`(또는 `STORE.topScores`·`submitScore`). 버전 구분과 딱지가 저절로 된다
+- [ ] 게임 크기는 `100vh` 대신 `var(--game-vh, 100vh)`로 잰다 (스크롤할 때 크기가 바뀌지 않게, `game-core.js` `holdHeight`)
 - [ ] 브라우저에 남는 내 최고 기록은 규칙이 바뀌면 저장 이름을 바꿔 새로 시작한다
 
 - [x] 휴대폰 조작 개선 (두 게임 공통, 2026-12-22): 글자 선택 막기, 휴대폰은 앱 전환 때만 멈춤 + 멈춤 버튼, 전체 화면 버튼 → `docs/GAME-SURVIVOR.md` 16장
