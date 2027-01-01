@@ -54,7 +54,7 @@
   - 명예의 전당에 올리려면 `supabase/migrate-005-duckman.sql` 실행 필요
 - [x] 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타) → `game-whack.html`, 기획·숫자 `docs/GAME-WHACK.md`
   - 명예의 전당에 올리려면 `supabase/migrate-007-whack.sql` 실행 필요
-- [ ] 「수장하라!」(가칭) 기획 (배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전) → `docs/GAME-SUJANG.md` (개발 전, 정할 것은 9장)
+- [ ] 「덕돌해전」 기획·아트 (배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전) → `docs/GAME-HAEJEON.md` (개발 전, 정할 것은 9장)
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)

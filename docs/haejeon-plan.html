@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덕돌해전 기획서</title>
+<meta name="claude:search" content="배틀쉽을 바탕으로 한 해전 추리 게임 「덕돌해전」의 기획서. 배마다 다른 어명 다섯 가지를 판에서 직접 눌러 보고, 두 진영의 도트 함선, 휴대폰 화면 시안 여섯 장, 봇전과 비실시간 2인 대전 규칙, 모의실험 결과, 제작 순서를 본다. 선전 포스터풍의 먹색·청록·주홍 화면.">
+<!-- 손키호테 확인용 기획 아티팩트의 원본. 자세한 규칙은 GAME-HAEJEON.md. 그림은 같은 폴더에 있다고 보고 이름만 적었다
+     (haejeon-fleet·fx·cut-*.png는 assets/img/pixel, haejeon-screen-*.png는 docs, 포스터는 tools/pixel/src). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{--ink:#12191c;--sea:#14363f;--sea2:#1e4854;--paper:#ecd6ae;--red:#e24c2c;--dred:#932a20;--dim:#b9b596;--green:#a8c878}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;color-scheme:dark;background:var(--sea);color:var(--paper);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(60px,13vw,132px)}h2{font-size:clamp(30px,5vw,46px);margin-bottom:14px}h3{font-size:23px}
+p{margin:0 0 14px;max-width:66ch}img{max-width:100%;display:block}.px{image-rendering:pixelated}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:var(--ink);padding:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.hero>div{padding:clamp(24px,5vw,68px) max(5vw,16px);align-self:center}.hero>img{width:100%;height:100%;max-height:680px;object-fit:cover;object-position:60% 30%}
+.hero p{font-size:18px;margin-top:18px}
+nav{display:flex;overflow-x:auto;background:var(--red);padding:0 max(5vw,16px)}nav a{flex:none;color:#1a0d08;font-weight:600;text-decoration:none;padding:12px 14px;min-height:44px}nav a:first-child{margin-left:-14px}
+.ink{background:var(--ink)}.pap{background:var(--paper);color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px 36px}
+ol.step{list-style:none;padding:0;margin:0;counter-reset:s}ol.step li{counter-increment:s;position:relative;padding:0 0 18px 52px}ol.step li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;background:var(--red);color:#1a0d08;font:22px/36px "Black Han Sans",sans-serif;text-align:center}
+.visit{display:grid;gap:8px;margin:6px 0 16px}.visit div{display:grid;grid-template-columns:86px 1fr 1fr;gap:6px;align-items:center}.visit span{padding:8px 10px;background:var(--sea2);font-size:14px}.visit .b{background:var(--red);color:#1a0d08;font-weight:600}
+.demo{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;align-items:start}
+canvas{width:100%;display:block;image-rendering:pixelated;border:3px solid var(--paper);cursor:crosshair;touch-action:manipulation}
+button{font:600 16px "IBM Plex Sans KR",sans-serif;min-height:44px;padding:9px 14px;border:2px solid var(--paper);background:transparent;color:var(--paper);cursor:pointer}button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#1a0d08}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#say{min-height:5em;background:var(--ink);padding:14px 16px;max-width:none}
+.ord{display:grid;gap:0}.ord article{display:grid;grid-template-columns:210px minmax(0,1fr) minmax(150px,230px);gap:8px 24px;align-items:center;padding:16px 0;border-top:1px solid #47686e}.ord p{margin:4px 0 0}.ord small{color:var(--dim);font-size:14px}
+.ship{image-rendering:pixelated;background-repeat:no-repeat;height:42px}
+.bar{height:16px;background:#2f555e;position:relative}.bar i{display:block;height:100%;background:var(--red)}
+.fleet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px}.fleet .ship{max-width:100%}.fleet span{font-size:15px}
+.shots{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}.shots figure{flex:0 0 min(290px,78vw);margin:0;scroll-snap-align:start}figcaption{font-size:15px;margin-top:8px}figcaption b{display:block;font:20px "Black Han Sans",sans-serif}
+.cut{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.cut img{width:100%;height:170px;object-fit:cover;image-rendering:pixelated}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 12px 10px 0;border-top:1px solid #47686e;vertical-align:top}.pap td,.pap th{border-color:#b89f74}th{font-weight:600}
+.flow{display:flex;flex-wrap:wrap;gap:8px 4px;margin:4px 0 22px}.flow span{background:var(--ink);color:var(--paper);padding:10px 24px 10px 20px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,10px 50%)}.flow .end{background:var(--dred)}
+ul{padding-left:20px;margin:0 0 14px}li{margin-bottom:7px}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.hero>img{order:-1;max-height:400px}.demo{grid-template-columns:1fr}.ord article{grid-template-columns:1fr}.fleet{gap:8px 14px}.visit div{grid-template-columns:62px 1fr 1fr}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style></head><body>
+<header class="hero"><div><h1>덕돌해전</h1>
+<p>서로의 바다를 보지 못한 채 함께 포를 쏘는 해전 추리 게임. 배틀쉽 룰에 <b>4발 동시 발사</b>와 <b>배마다 다른 어명</b>을 더했습니다.</p>
+<p>혼자서는 봇과, 둘이서는 각자 편한 시간에 겨룹니다. 한 판은 12~15라운드입니다. 다음에 할 일은 싱글플레이 데모입니다.</p></div>
+<img src="haejeon-poster.jpg" alt="수달 뱃머리를 한 덕돌 수군의 전함이 포를 쏘고, 바다에 빠진 승호인들이 허우적대는 선전 포스터"></header>
+<nav aria-label="목차"><a href="#round">한 라운드</a><a href="#orders">어명</a><a href="#fleet">함대</a><a href="#screens">화면</a><a href="#modes">봇전과 대전</a><a href="#next">다음 단계</a></nav>
+
+<section class="band" id="round"><div class="in cols"><div><h2>둘 다 명령을 내면 동시에 쏜다</h2>
+<ol class="step"><li>상대 바다에서 <b>4칸</b>을 고릅니다. 어명을 하나 섞을 수 있습니다. 발사를 누르면 바꿀 수 없습니다.</li>
+<li>상대의 명령까지 모이면 양쪽 포탄이 함께 떨어집니다. 먼저 쏘는 쪽의 유리함이 없습니다.</li>
+<li>칸마다 명중과 빗나감이 나옵니다. 격침되면 배의 이름과 자리가 드러나고, 그 배의 어명도 사라집니다.</li>
+<li>적함 다섯 척을 모두 가라앉히면 승리합니다. 같은 라운드에 함께 전멸하면 무승부 「공멸」입니다.</li></ol></div>
+<div><h2>한 번 들어오면 보통 두 번 쏜다</h2>
+<p>상대의 명령이 먼저 와 있으면 내 명령과 함께 <b>바로 발사</b>되고, 이어서 다음 라운드 명령도 낼 수 있습니다.</p>
+<div class="visit"><div><b>아침, 나</b><span class="b">5라운드 발사</span><span>6라운드 명령</span></div><div><b>점심, 상대</b><span class="b">6라운드 발사</span><span>7라운드 명령</span></div><div><b>저녁, 나</b><span class="b">7라운드 발사</span><span>8라운드 명령</span></div><div><b>밤, 상대</b><span class="b">8라운드 발사</span><span>9라운드 명령</span></div></div>
+<p>두 사람이 번갈아 하루 두 번씩 들어오면 하루 4라운드, <b>한 판에 3~4일</b>입니다. 둘 다 접속해 있으면 기다림 없이 그 자리에서 끝낼 수 있습니다.</p></div></div></section>
+
+<section class="band ink" id="orders"><div class="in"><h2>배마다 어명이 하나씩 있다</h2>
+<p>어명은 한 판에 한 번, 그 배가 떠 있을 때만 씁니다. 한 라운드에 하나만 쓸 수 있고 포탄 1발을 대신 내놓습니다. 미끼만 공짜입니다. 아래 판을 눌러 직접 써 보세요.</p>
+<div class="demo"><canvas id="sea" width="320" height="320" tabindex="0" role="img" aria-label="어명 시연판. 칸을 누르거나 방향키로 옮기고 Enter를 누릅니다."></canvas>
+<div><div class="btns" id="pick"></div><p id="say" aria-live="polite"></p><div class="btns"><button id="peek" aria-pressed="false">적함 보기</button><button id="reset">처음부터</button></div><p><small>시연판은 효과만 보여 줍니다. 횟수와 차례 제한은 없습니다.</small></p></div></div>
+<div class="ord" id="list" style="margin-top:36px"></div>
+<p style="margin-top:14px"><small>막대는 그 어명 하나만 가진 봇이 맨손 봇을 이긴 비율입니다. 1,600판씩, 오차 약 ±2.5%p. 50%면 있으나 마나 한 어명입니다. 양쪽이 다섯 어명을 모두 쓰면 51 대 49로 팽팽하고, 평균 12.2라운드, 무승부는 13%입니다.</small></p></div></section>
+
+<section class="band" id="fleet"><div class="in"><h2>능력은 같고 생김새만 다르다</h2>
+<p>포스터의 색으로 그린 도트입니다. 한 칸이 32픽셀이고 세로로 놓으면 돌려 씁니다. 덕돌 수군은 승호인이 좋아하는 국수를, 승호인은 수달이 좋아하는 조개를 미끼로 띄웁니다.</p>
+<div class="fleet" id="ships"></div>
+<h3 style="margin:36px 0 12px">판 위의 표시</h3><div class="btns" id="fx" style="gap:20px"></div>
+<h3 style="margin:30px 0 12px">포스터에서 딴 컷인</h3><div class="cut"><figure style="margin:0"><img src="haejeon-cut-otter.png" alt="수달 뱃머리"><figcaption>견적필살</figcaption></figure><figure style="margin:0"><img src="haejeon-cut-plane.png" alt="복엽기"><figcaption>정찰 비행</figcaption></figure><figure style="margin:0"><img src="haejeon-cut-seungho.png" alt="물에 빠진 승호인"><figcaption>적함 격침</figcaption></figure><figure style="margin:0"><img src="haejeon-cut-chef.png" alt="요리사 승호인과 국수 접시"><figcaption>미끼 들통</figcaption></figure><figure style="margin:0"><img src="haejeon-cut-flag.png" alt="돌고래 깃발"><figcaption>승리</figcaption></figure></div></div></section>
+
+<section class="band pap" id="screens"><div class="in"><h2>휴대폰 세로 화면 여섯 장</h2><p>상대 바다를 크게, 내 바다를 작게 둡니다. 칸이 작아 잘못 누르기 쉬우므로 네 칸을 고른 뒤 따로 발사를 누릅니다.</p><div class="shots" id="shots" tabindex="0" aria-label="화면 시안"></div></div></section>
+
+<section class="band" id="modes"><div class="in"><h2>봇전과 대전</h2><div class="cols"><div><h3>혼자 하기</h3><p>봇은 사람이 보는 정보만 씁니다. 판은 브라우저에 저장되어 창을 닫아도 이어집니다.</p>
+<table><tr><th>승호인 수병</th><td>아무 데나 쏘다가 맞으면 그 옆을 쏩니다</td></tr><tr><th>승호인 함장</th><td>한 칸씩 건너 찾고, 맞으면 줄을 따라 쏩니다</td></tr><tr><th>승호인 토후</th><td>배가 놓일 수 있는 자리를 모두 세어 가장 유력한 칸을 쏩니다</td></tr></table></div>
+<div><h3>비실시간 대전</h3><ul><li>플레이어명과 비밀번호로 참가하고, 끊겨도 같은 값으로 돌아옵니다. 같은 기기에서는 자동으로 이어집니다.</li><li>살아 있는 방은 30개까지. 상대가 1시간 넘게 없는 빈방부터 자리를 비워 줍니다.</li><li>관전자는 포격 결과만 봅니다. 배의 자리까지 보이면 플레이어가 다른 창으로 훔쳐볼 수 있습니다.</li><li>상대가 쏘면 사이트 위쪽에 「내 차례」가 뜹니다. 푸시 알림은 나중에 더합니다.</li></ul></div></div>
+<h3 style="margin:30px 0 12px">24시간 동안 명령이 없으면</h3><div class="flow"><span>모집 중</span><span>배치 중</span><span>교전 중</span><span class="end">종료</span></div>
+<table><tr><th>교전 중, 한쪽만 명령을 냄</th><td>안 낸 쪽의 <b>기권패</b></td></tr><tr><th>교전 중, 둘 다 안 냄</th><td>무효</td></tr><tr><th>모집 중이거나 배치 중</th><td>방을 닫음</td></tr></table>
+<p style="margin-top:20px">서버는 지금 게시판이 쓰는 Supabase를 그대로 씁니다. 판정은 서버가 하고, 상대 배의 자리는 판이 끝날 때까지 브라우저로 보내지 않습니다.</p></div></section>
+
+<section class="band ink" id="next"><div class="in cols"><div><h2>제작 순서</h2><ol class="step"><li><b>싱글플레이 데모.</b> 배치, 4발 동시 발사, 어명 다섯, 봇 셋. 여기서 재미를 확인합니다.</li><li><b>비실시간 대전.</b> 방, 참가와 재접속, 기권패, 관전.</li><li><b>다시 들어올 이유.</b> 자리를 비운 사이의 포격 재생, 정해진 외침, 「내 차례」 표시.</li><li><b>덤.</b> 다시 보기, 이긴 사람 이름이 들어가는 전승 포스터, 푸시 알림.</li></ol></div>
+<div><h2>데모 전에 봐 주세요</h2><ul><li>어명 다섯 가지의 효과가 마음에 드는지</li><li>배의 생김새와 이름. 고칠 배가 있으면 이름만 알려 주세요</li><li>방 개수 30개. 답이 없으셔서 제안대로 두었습니다</li></ul><h3 style="margin:24px 0 10px">데모에서 확인할 것</h3><ul><li>무승부 13%가 사람에게도 잦게 느껴지는지</li><li>덕돌무적과 미끼. 봇은 정해진 때에만 쓰므로, 상대의 마음을 읽는 사람끼리는 값어치가 다를 수 있습니다</li><li>휴대폰에서 칸이 누르기 편한지</li></ul></div></div></section>
+<script>{
+const $=i=>document.getElementById(i),SRC='haejeon-fleet.png';
+const S=[['덕돌대전함','토후대전함',5,'견적필살','십자 모양 5칸을 한꺼번에 포격합니다.','포탄 1발',56.6],['연꽃항모','돌고래항모',4,'정찰 비행','3×3칸을 나만 들여다봅니다. 맞히지는 않습니다.','포탄 1발',56.6],['거북순양함','철갑순양함',3,'덕돌무적','이번 라운드에 날아온 포탄을 모두 쳐냅니다. 상대는 맞았는지도 알 수 없습니다. 승호인 쪽 이름은 「토후무적」입니다.','포탄 1발',61.3],['수달잠수함','주둥이잠수함',3,'어뢰','판 끝에서 한 줄로 나아가 처음 만난 배를 맞힙니다. 지나간 칸이 비었다는 것도 알게 됩니다.','포탄 1발',61.2],['국수구축함','조개구축함',2,'미끼','내 바다 빈 칸 두 곳에 띄웁니다. 맞으면 명중으로 보이고, 다음 라운드 결과와 함께 들통납니다.','공짜',53.9]];
+const sp=(i,f,k)=>`<div class="ship" role="img" aria-label="${S[i][f]}" style="width:${S[i][2]*32*k}px;height:${32*k}px;background-image:url(${SRC});background-size:${320*k}px;background-position:${-160*f*k}px ${-32*i*k}px"></div>`;
+$('list').innerHTML=S.map((s,i)=>`<article><div>${sp(i,0,1.25)}<small>${s[0]}, ${s[2]}칸</small></div><div><h3>${s[3]}</h3><p>${s[4]}</p><small>값: ${s[5]}</small></div><div><b>승률 ${s[6]}%</b><div class="bar"><i style="width:${s[6]}%"></i></div></div></article>`).join('');
+const k=Math.min(2.4,(Math.min(innerWidth*.9,1180)-32)/2/160);
+$('ships').innerHTML='<h3>덕돌 수군</h3><h3>승호인 함대</h3>'+S.map((s,i)=>[0,1].map(f=>`<div>${sp(i,f,k)}<span>${s[f]}, ${s[2]}칸</span></div>`).join('')).join('');
+$('fx').innerHTML=['명중','빗나감','쳐냄','정찰','국수','조개','조준','잔해'].map((n,i)=>`<div style="text-align:center"><div style="width:56px;height:56px;image-rendering:pixelated;background:url(haejeon-fx.png) ${-56*i}px 0/448px 56px"></div>${n}</div>`).join('');
+$('shots').innerHTML=[['시작','포스터를 그대로 씁니다'],['함대 배치','배를 놓으면 그 배의 어명을 알려 줍니다'],['교전','어명 다섯 개가 판 바로 아래에 있습니다'],['어명 컷인','포스터의 얼굴이 화면을 가릅니다'],['격침','적함과 함께 그 어명도 사라집니다'],['대전 방','내 차례인 방이 맨 위에 옵니다']].map((s,i)=>`<figure><img src="haejeon-screen-${i+1}.png" width="360" height="640" alt="${s[0]} 화면 시안"><figcaption><b>${s[0]}</b>${s[1]}</figcaption></figure>`).join('');
+$('shots').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();$('shots').scrollBy({left:d*308})}});
+
+// ---- 어명 시연판 ---- foe = 상대 바다(쏘는 쪽에서 봄), own = 내 바다
+const cv=$('sea'),g=cv.getContext('2d'),fleet=new Image,fx=new Image,C=32;
+const POS=[[1,1,0],[3,8,1],[5,1,0],[6,5,1],[8,1,0]];
+const cells=i=>Array.from({length:S[i][2]},(_,j)=>POS[i][2]?(POS[i][0]+j)*10+POS[i][1]:POS[i][0]*10+POS[i][1]+j);
+const at=new Map;S.forEach((_,i)=>cells(i).forEach(c=>at.set(c,i)));
+const ACT=[['포격','상대 바다입니다. 칸을 누르면 포탄이 떨어집니다.'],['견적필살','십자의 가운데가 될 칸을 누르세요.'],['정찰 비행','들여다볼 3×3칸의 가운데를 누르세요.'],['덕돌무적','이번에는 내 바다입니다. 아무 칸이나 누르면 적의 포탄 4발이 날아옵니다.'],['어뢰','어뢰를 쏠 가로줄을 누르세요. 가까운 쪽 끝에서 출발합니다. 실제 게임에서는 세로줄도 고릅니다.'],['미끼','내 바다의 빈 칸 두 곳을 누르세요.']];
+let act=0,cur=44,peek=false,foe,own,say,stage;
+const mine=()=>act===3||act===5;
+const clearOwn=()=>{own=new Map;stage=0};
+const reset=()=>{foe=new Map;clearOwn();say=ACT[act][1];draw()};
+const sunk=i=>cells(i).every(c=>foe.get(c)===0);
+function spr(i,f){const [r,c,v]=POS[i],w=S[i][2]*C;g.save();g.translate(c*C,r*C);if(v){g.translate(C,0);g.rotate(Math.PI/2)}g.drawImage(fleet,160*f,32*i,w,C,0,0,w,C);g.restore()}
+function draw(){g.imageSmoothingEnabled=false;for(let i=0;i<100;i++){g.fillStyle=(i+(i/10|0))%2?'#183c48':'#143642';g.fillRect(i%10*C,(i/10|0)*C,C,C)}
+g.strokeStyle='#2a545e';g.beginPath();for(let i=1;i<10;i++){g.moveTo(i*C+.5,0);g.lineTo(i*C+.5,320);g.moveTo(0,i*C+.5);g.lineTo(320,i*C+.5)}g.stroke();
+S.forEach((_,i)=>{if(mine())spr(i,0);else if(peek||sunk(i)){g.globalAlpha=sunk(i)?1:.55;spr(i,1);g.globalAlpha=1}});
+for(const [c,f] of mine()?own:foe){const x=c%10*C,y=(c/10|0)*C;if(f===9){g.fillStyle='#a8c878';g.fillRect(x+13,y+13,6,6)}else g.drawImage(fx,f*C,0,C,C,x,y,C,C)}
+if(document.activeElement===cv){g.strokeStyle='#a8c878';g.lineWidth=2;g.strokeRect(cur%10*C+1,(cur/10|0)*C+1,30,30);g.lineWidth=1}
+$('say').textContent=say;[...$('pick').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===act));$('peek').setAttribute('aria-pressed',peek);$('peek').disabled=mine()}
+function shell(list){const before=S.map((_,i)=>sunk(i));let hit=0;for(const c of list){const old=foe.get(c);if(old===0||old===1)continue;foe.set(c,at.has(c)?0:1);hit+=at.has(c)}
+const down=S.filter((_,i)=>sunk(i)&&!before[i]);return (hit?`${hit}칸 명중!`:'빗나갔습니다.')+down.map(s=>` ${s[1]} 격침! 이제 상대는 ${s[3]}${s[3]==='견적필살'||s[3]==='정찰 비행'||s[3]==='덕돌무적'?'을':'를'} 쓸 수 없습니다.`).join('')}
+function tap(c){cur=c;const r=c/10|0,x=c%10;
+if(act===0)say=shell([c]);
+if(act===1)say='견적필살! '+shell([[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(d=>[r+d[0],x+d[1]]).filter(p=>p.every(v=>v>=0&&v<10)).map(p=>p[0]*10+p[1]));
+if(act===2){const R=Math.min(8,Math.max(1,r)),X=Math.min(8,Math.max(1,x));let n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const p=(R+a)*10+X+b;if(foe.get(p)===0){n++;continue}if(foe.get(p)===1)continue;n+=at.has(p);foe.set(p,at.has(p)?3:9)}say=n?`배가 ${n}칸 보입니다. 상대에게는 어디를 정찰했는지만 알려집니다.`:'아무것도 없습니다. 이 아홉 칸에는 포탄을 아낄 수 있습니다.'}
+if(act===4){const L=x<5,row=[...Array(10).keys()];if(!L)row.reverse();let done=false;for(const q of row){const p=r*10+q,o=foe.get(p);if(o===0||o===1)continue;if(at.has(p)){say='어뢰 명중! '+shell([p]);done=true;break}foe.set(p,9)}if(!done)say='어뢰가 줄 끝까지 지나갔습니다. 이 줄에는 안 맞은 배가 없습니다.'}
+if(act===3){clearOwn();[11,13,38,c].forEach(p=>own.set(p,2));say='덕돌무적! 네 발을 모두 쳐냈습니다. 상대에게는 명중인지 빗나감인지 나오지 않습니다.'}
+if(act===5){if(stage===0||stage===3){if(stage===3)clearOwn();if(at.has(c)){say='배가 있는 칸에는 띄울 수 없습니다. 빈 칸을 누르세요.'}else if(own.has(c)){say='다른 칸을 눌러 하나 더 띄우세요.'}else{own.set(c,4);if(own.size===2){stage=1;say='국수 두 접시를 띄웠습니다. 한 번 더 누르면 상대가 쏩니다.'}else say='하나 더 띄우세요.'}}
+else if(stage===1){own.set([...own.keys()][0],0);stage=2;say='상대가 접시를 맞혔습니다. 상대 화면에는 「명중」으로 나옵니다. 상대는 다음 라운드에 그 둘레를 쏘게 됩니다. 한 번 더 누르세요.'}
+else{const a=[...own.keys()][0];[-10,1,10,-1].map(d=>a+d).filter(p=>p>=0&&p<100&&(Math.abs(p-a)>1||(p/10|0)===(a/10|0))&&!at.has(p)&&!own.has(p)).slice(0,3).forEach(p=>own.set(p,1));own.set(a,4);stage=3;say='국수였습니다! 상대는 둘레에 포탄을 낭비했습니다. 빈 칸을 누르면 다시 띄웁니다.'}}
+draw()}
+$('pick').innerHTML=ACT.map(a=>`<button>${a[0]}</button>`).join('');[...$('pick').children].forEach((b,i)=>b.addEventListener('click',()=>{act=i;clearOwn();say=ACT[i][1];draw()}));
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),q=v=>Math.min(9,Math.max(0,Math.floor(v*10)));tap(q((e.clientY-b.top-3)/(b.height-6))*10+q((e.clientX-b.left-3)/(b.width-6)))});
+cv.addEventListener('keydown',e=>{const d={ArrowUp:-10,ArrowDown:10,ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();const n=cur+d;if(n>=0&&n<100&&(Math.abs(d)>1||(n/10|0)===(cur/10|0)))cur=n;draw()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(cur)}});
+cv.addEventListener('focus',()=>draw());cv.addEventListener('blur',()=>draw());
+$('peek').addEventListener('click',()=>{peek=!peek;draw()});$('reset').addEventListener('click',reset);
+reset();
+const start=()=>{act=2;tap(23);act=0;tap(13);act=1;tap(83);say='견적필살과 정찰을 한 번씩 써 본 모습입니다. 위의 단추를 골라 이어서 눌러 보세요.';draw()};
+let n=0;for(const [im,s] of [[fleet,SRC],[fx,'haejeon-fx.png']]){im.addEventListener('load',()=>{if(++n===2)start()});im.src=s}
+}</script></body></html>
