@@ -47,9 +47,10 @@
       boards.innerHTML = `<p class="empty">글 저장소가 연결되면 순위가 보입니다.</p>`;
       return;
     }
-    boards.innerHTML = S.games.map((g) => `
+    const ranked = S.games.filter((g) => g.hall !== false);
+    boards.innerHTML = ranked.map((g) => `
       <div class="hall-board"><h3>${esc(g.name)}</h3><ol class="hall-list" id="hall-${g.slug}"><li class="empty">불러오는 중…</li></ol></div>`).join("");
-    S.games.forEach((g) => {
+    ranked.forEach((g) => {
       const box = document.getElementById("hall-" + g.slug);
       ST.topScores(g.slug, days || null, 10, old).then((rows) => {
         box.innerHTML = rows.length ? rows.map((r, i) => `

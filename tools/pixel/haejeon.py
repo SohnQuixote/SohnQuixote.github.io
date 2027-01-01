@@ -6,6 +6,7 @@
                                           가로줄 = SHIPS 순서, 왼쪽 0 = 덕돌 수군, 오른쪽 160 = 승호인 함대
   → assets/img/pixel/haejeon-fx.png      32px 칸 × 8: FX 순서 (명중·빗나감·튕김·정찰·국수·조개·조준·잔해)
   → assets/img/pixel/haejeon-cut-*.png   어명·격침 컷인. 첨부 포스터(src/haejeon-poster.jpg)를 줄여 색을 묶은 것
+  → assets/img/haejeon-poster.jpg        시작 화면 배경 (포스터의 그림 부분)
   → docs/haejeon-*.png                   기획 확인용 (배포 안 됨)
 
 제목 글씨는 Black Han Sans(OFL). ~/.cache/haejeon/BlackHanSans.ttf 에 두면 쓰고, 없으면 도트 글꼴로 대신한다.
@@ -328,6 +329,7 @@ def main():
     e = Image.new("RGBA", (C * 8, C)); [e.paste(a, (i * C, 0)) for i, a in enumerate(A.fx)]; e.save(OUT / "haejeon-fx.png", optimize=True)
     for n, w in dict(otter=180, plane=120, seungho=150, chef=160, flag=160).items(): cut(n, w).save(OUT / f"haejeon-cut-{n}.png", optimize=True)
     b = POSTER.crop((600, 440, 880, 790)).resize((32, 40), Image.Resampling.BOX); b.save(OUT / "haejeon-thumb.png")
+    POSTER.crop((130, 155, 937, 1300)).resize((634, 900), Image.Resampling.LANCZOS).save(ROOT / "assets/img/haejeon-poster.jpg", quality=82, optimize=True)   # 시작 화면
     sh = Image.new("RGB", (720, 560), SEA); sh.paste(sea(23, C, 3).crop((0, 0, 720, 560)))
     for j, (t, L) in enumerate((("덕돌 수군", A.own), ("승호인 함대", A.foe))):
         text(sh, 20 + j * 360, 12, t, PAPER, 2)

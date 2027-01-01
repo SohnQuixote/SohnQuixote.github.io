@@ -735,3 +735,69 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
   .footer-info-in { grid-template-columns: 1fr; }
   .footer-links .container { gap: 14px; overflow-x: auto; white-space: nowrap; }
 }
+
+/* 놀이마당: 덕돌해전 (game-haejeon.js). 화면 안의 길이는 모두 --u(가로 360 기준 1칸)로 적어, 어떤 크기에서도 시안과 같은 비율로 보인다 */
+.hj-stage { max-width: min(480px, calc((100vh - 90px) * 9 / 16)); }
+.hj-stage .game-screen { aspect-ratio: 9 / 16; border-top: 2px solid var(--ink); background: #28282a; container-type: inline-size; overflow: hidden; }
+.hj-ui { --u: calc(100cqw / 360); position: absolute; inset: 0; display: flex; flex-direction: column; color: #ecd6ae; font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: calc(13.5 * var(--u)); line-height: 1.4; word-break: keep-all; }
+.hj-ui [hidden] { display: none !important; }
+.hj-top { flex: none; height: calc(38 * var(--u)); padding: 0 calc(10 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); background: #121418; border-bottom: calc(2 * var(--u)) solid #e24c2c; }
+.hj-top b { font: 400 calc(18 * var(--u))/1 "Black Han Sans", sans-serif; }
+.hj-top span { color: #e8b04e; letter-spacing: .06em; }
+.hj-stage .game-tools { top: 0; right: 2px; height: calc(38 * 100cqw / 360); align-items: center; gap: 3px; }
+.hj-stage .game-tool { width: min(30px, 8.4cqw); height: min(30px, 8.4cqw); }
+.hj-stage .game-tool[data-tool="pause"] { display: grid; }
+.hj-stage .game-overlay:not([hidden]) ~ .game-tools .game-tool[data-tool="pause"] { display: none; }
+.hj-ui #game { flex: none; display: block; width: 100%; height: calc(346 * var(--u)); cursor: crosshair; touch-action: none; outline: 0; }
+.hj-orders { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(5 * var(--u)); padding: 0 calc(8 * var(--u)); }
+.hj-orders button { position: relative; height: calc(56 * var(--u)); padding: calc(3 * var(--u)) 0 0; border: calc(2 * var(--u)) solid #121418; background: #ecd6ae; color: #121418; font-family: inherit; font-weight: 700; font-size: calc(13 * var(--u)); line-height: 1.2; cursor: pointer; }
+.hj-orders button i { display: block; height: calc(31 * var(--u)); margin: 0 auto calc(1 * var(--u)); background-position: center; background-repeat: no-repeat; background-size: contain; image-rendering: pixelated; }
+.hj-orders button.is-on { border-color: #e24c2c; background: #f8c98f; box-shadow: 0 0 0 calc(2 * var(--u)) #e24c2c; }
+.hj-orders button:disabled { background: #484644; color: #a09a8c; cursor: default; }
+.hj-orders button:disabled i { opacity: .35; filter: grayscale(1); }
+.hj-foot { flex: 1; min-height: 0; display: grid; grid-template-columns: calc(160 * var(--u)) 1fr; gap: calc(10 * var(--u)); padding: calc(8 * var(--u)) calc(8 * var(--u)); }
+.hj-mini { align-self: start; padding: 0; border: 0; background: none; color: #ecd6ae; font-family: inherit; font-weight: 400; font-size: calc(13 * var(--u)); line-height: 1.3; text-align: left; cursor: pointer; }
+.hj-mini canvas { display: block; width: calc(160 * var(--u)); height: calc(160 * var(--u)); margin-top: calc(2 * var(--u)); border: calc(1 * var(--u)) solid #c8a472; box-sizing: border-box; }
+.hj-side { display: flex; flex-direction: column; gap: calc(5 * var(--u)); min-width: 0; }
+.hj-say { margin: 0; flex: 1; min-height: 0; overflow: hidden; }
+.hj-left { display: flex; flex-wrap: wrap; gap: calc(3 * var(--u)) calc(5 * var(--u)); }
+.hj-ship { display: block; image-rendering: pixelated; background-image: url(../img/pixel/haejeon-fleet.png); background-repeat: no-repeat; width: calc(var(--n) * 32 * var(--k) * var(--u)); height: calc(32 * var(--k) * var(--u)); background-size: calc(320 * var(--k) * var(--u)) auto; background-position: calc(var(--f) * -160 * var(--k) * var(--u)) calc(var(--i) * -32 * var(--k) * var(--u)); }
+.hj-ship.is-sunk { filter: grayscale(1) brightness(.5); opacity: .7; }
+.hj-btn { min-height: calc(42 * var(--u)); padding: calc(4 * var(--u)); border: calc(2 * var(--u)) solid #121418; background: #e24c2c; color: #160c08; font: 400 calc(18 * var(--u))/1.1 "Black Han Sans", sans-serif; cursor: pointer; }
+.hj-btn.is-sub { min-height: calc(34 * var(--u)); background: #ecd6ae; font-size: calc(15 * var(--u)); }
+.hj-btn:disabled { background: #484644; color: #b5ab98; cursor: default; }
+.hj-deploy { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(8 * var(--u)); padding: 0 calc(10 * var(--u)) calc(12 * var(--u)); }
+.hj-tray { display: flex; flex-wrap: wrap; gap: calc(6 * var(--u)); }
+.hj-tray button { display: grid; gap: calc(2 * var(--u)); justify-items: start; padding: calc(4 * var(--u)) calc(7 * var(--u)); border: calc(2 * var(--u)) solid #484644; background: #1e4854; color: #ecd6ae; font-family: inherit; font-weight: 400; font-size: calc(12.5 * var(--u)); line-height: 1.2; cursor: grab; touch-action: none; }
+.hj-tray button.is-on { border-color: #a8c878; }
+.hj-tray button.is-placed { opacity: .45; }
+.hj-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: calc(6 * var(--u)); }
+.hj-row .hj-btn { min-height: calc(42 * var(--u)); }
+.hj-stage :is(button, canvas, a):focus-visible { outline: 2px solid #a8c878; outline-offset: 1px; }
+/* 어명·격침 컷인 */
+.hj-cut { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: rgba(10, 14, 16, .72); pointer-events: none; }
+.hj-cut[hidden] { display: none; }
+.hj-cut div { position: relative; width: 112%; height: 62cqw; background: #e24c2c; transform: rotate(-5deg); overflow: hidden; animation: hj-in .18s ease-out; }
+.hj-cut.is-foe div { background: #681e24; }
+.hj-cut i { position: absolute; inset: 0 0 24% 0; background: center 35% / cover no-repeat; image-rendering: pixelated; }
+.hj-cut i.is-icon { inset: 3cqw 12% 22cqw; background-size: contain; background-position: center; }
+.hj-cut b { position: absolute; left: 0; right: 0; bottom: 9cqw; text-align: center; font: 400 17cqw/1 "Black Han Sans", sans-serif; color: #ecd6ae; -webkit-text-stroke: 1.6cqw #121418; paint-order: stroke fill; white-space: nowrap; }
+.hj-cut b.is-long { font-size: 11.5cqw; }
+.hj-cut small { position: absolute; left: 0; right: 0; bottom: 2cqw; text-align: center; color: #fff1d8; font: 700 4.2cqw/1.3 "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; text-shadow: 0 1px 2px #000; }
+@keyframes hj-in { from { transform: translateX(-60%) rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .hj-cut div { animation: none; } }
+/* 시작·메뉴·결과 창 */
+.hj-stage .game-overlay { gap: 9px; padding: 14px; overflow-y: auto; justify-content: safe center; background: rgba(14, 20, 23, .95); word-break: keep-all; }
+.hj-stage .game-overlay.is-title { justify-content: flex-end; background: linear-gradient(rgba(14, 20, 23, 0) 34%, rgba(14, 20, 23, .94) 62%), #12191c url(../img/haejeon-poster.jpg) top center / 100% auto no-repeat; }
+.hj-stage .game-overlay h3 { font: 400 clamp(40px, 17cqw, 78px)/1 "Black Han Sans", sans-serif; color: #ecd6ae; -webkit-text-stroke: 6px #121418; paint-order: stroke fill; }
+.hj-levels { display: grid; gap: 7px; width: 100%; max-width: 330px; margin: 0; }
+.hj-levels button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 12px; border: 2px solid #121418; background: #ecd6ae; color: #121418; text-align: left; font-family: inherit; font-weight: 400; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.hj-levels button b { display: block; font: 400 18px/1.2 "Black Han Sans", sans-serif; }
+.hj-levels button:hover, .hj-levels button.is-main { background: #e24c2c; }
+.hj-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; text-align: left; font-size: 13.5px; line-height: 1.5; color: #ecd6ae; max-width: 350px; }
+.hj-rules li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
+.hj-rules i { width: 40px; height: 32px; background: center / contain no-repeat; image-rendering: pixelated; }
+.hj-levels button > b:only-child { text-align: center; grid-column: 1 / -1; }
+.hj-note { margin: 0; font-size: 13px; line-height: 1.6; color: #5b6476; }
+.hj-record { list-style: none; margin: 0 0 10px; padding: 0; }
+.hj-record li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line, #ddd); font-size: 14px; }
