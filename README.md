@@ -58,6 +58,7 @@ supabase/migrate-012-haejeon-match.sql  덕돌해전 비실시간 2인 대전 (0
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
+docs/SCORES.md        점수 체계 관리: 게임별 점수 식, 서버 최대 점수, 버전, 바꿀 때 확인할 곳
 docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발 전)
 docs/GAME-DUCKMAN.md    「덕맨」 기획·결정·숫자·난이도 기록 (데모 개발함)
 docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실험 기록 (데모 개발함)
