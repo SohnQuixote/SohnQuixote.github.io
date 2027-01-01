@@ -1,7 +1,8 @@
 /*
- * 놀이마당 「덕돌해전」 (데모, 혼자 하기) 화면. 규칙과 봇은 haejeon-rules.js, 기획은 docs/GAME-HAEJEON.md.
+ * 놀이마당 「덕돌해전」 화면. 규칙과 봇은 haejeon-rules.js, 둘이 하는 대전의 방과 통신은 haejeon-match.js, 기획은 docs/GAME-HAEJEON.md.
  *
  * 상태(phase): title(시작 창) → deploy(함대 배치) → play(명령 고르기 ↔ busy면 포격 장면) → over(결과) ↔ look(끝난 바다 보기)
+ *   대전(net이 있을 때)은 watch(관전)가 더 있고, 판정은 서버가 한다. load()가 받은 판을 보이고 rewind()로 한 라운드 되감아 포격 장면을 튼다.
  * 바다 번호: 0 = 내 바다, 1 = 적의 바다 (game.sides와 같다). main이 큰 판에 보이는 바다, 작은 판은 나머지.
  *
  * 화면은 game.sides를 바로 그리지 않고 marks·sunk·(내 배)만 그린다. 판정은 한 번에 끝나지만 화면은 한 발씩 보여 줘야 해서다.
@@ -80,8 +81,8 @@
   music.on = C.recall(MUTE) !== "1";
   // 지금 화면에 맞는 노래로 바꾼다. 화면에 보인 격침만 센다 (판정이 먼저 끝나 결과를 미리 알려 주지 않게)
   function retune() {
-    const few = phase === "play" && sunk.some((s) => s.size >= 3);
-    music.play(phase === "title" || phase === "deploy" ? "sail" : phase === "play" ? "battle" : null, few);
+    const fight = phase === "play" || phase === "watch", few = fight && sunk.some((s) => s.size >= 3);
+    music.play(phase === "title" || phase === "deploy" ? "sail" : fight ? "battle" : null, few);
     music.soften(busy ? 0.55 : 1);
   }
   const batchim = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;       // 받침이 있는지
@@ -94,6 +95,8 @@
   let cells = [], skill = null, armed = null, torpDir = 0, torpCell = 0;              // 이번 라운드의 명령
   let fleet = [null, null, null, null, null], turned = [false, false, false, false, false], sel = 0, drag = null;
   let stat = null;
+  let net = null, sent = false, last = null;                                            // 대전: haejeon-match.js의 창구, 이번 라운드 명령을 보냈는지, 마지막 라운드 결과
+  const watching = () => !!net && !!net.view && net.view.watching;
 
   /* ---------- 저장과 전적 ---------- */
 
@@ -144,7 +147,7 @@
     const ships = phase === "deploy" ? fleet : game ? game.sides[sea].ships : [];
     ships.forEach((s, i) => {
       if (!s || (phase === "deploy" && drag && drag.i === i && drag.at)) return;
-      const down = sunk[sea].has(i), show = sea === 0 || down || phase === "look" || phase === "over";
+      const down = sunk[sea].has(i), show = sea === 0 || down || phase === "look" || phase === "over" || watching();
       if (!show) return;
       g.globalAlpha = down ? 0.55 : sea === 1 ? 0.75 : 1; sprite(g, i, sea === 1, s, x, y); g.globalAlpha = 1;
     });
@@ -158,7 +161,7 @@
       else if (m === "baithit") { icon(g, 4, p, x, y); icon(g, 0, p, x, y, 0.55); }
     });
 
-    if (phase === "play" && !busy) {                                                     // 고른 명령 미리 보기
+    if (phase === "play" && !busy && game) {                                                     // 고른 명령 미리 보기
       if (sea === 1) {
         if (skill && skill.i === 0) H.crossCells(skill.at).forEach((p) => box(g, p, x, y, "#e24c2c", "rgba(226,76,44,.35)"));
         if (skill && skill.i === 1) H.squareCells(skill.at).forEach((p) => box(g, p, x, y, "#a8c878", "rgba(168,200,120,.22)"));
@@ -234,22 +237,25 @@
     if (!busy) $("hj-round").textContent = `${game.round}라운드`;                          // 장면이 끝나야 다음 라운드로 넘긴다
     const n = quota(), left = n - cells.length;
     $("hj-ammo").textContent = phase === "play" && !busy ? "포탄 " + "●".repeat(left > 0 ? left : 0) + "○".repeat(Math.max(0, H.SHOTS - Math.max(0, left))) : "";
-    const me = game.sides[0];
+    const me = game.sides[watching() ? main : 0];                                        // 관전자에게는 보고 있는 바다의 어명을 보여 준다
     [...$("hj-orders").children].forEach((b, i) => {
       const can = H.canUse(me, i), gone = H.isSunk(me, i) && !me.used[i], on = armed === i || (skill && skill.i === i);
-      b.disabled = phase !== "play" || busy || !can;
+      b.disabled = phase !== "play" || busy || sent || !can;
       b.classList.toggle("is-on", !!on); b.setAttribute("aria-pressed", String(!!on));
       b.lastElementChild.textContent = busy || can ? ORDER[i].short : gone ? "침몰" : "씀";
       b.title = `${ORDER[i].name} (${SHIP[i][0]}): ${ORDER[i].help}`;
       b.setAttribute("aria-label", b.title + (can ? "" : gone ? " 배가 침몰했습니다." : " 이미 썼습니다."));
     });
-    $("hj-mini-name").textContent = main === 1 ? "내 바다 (눌러서 크게)" : "적의 바다 (눌러서 크게)";
-    $("hj-left").innerHTML = H.SHIPS.map((_, i) => shipHtml(i, true, 0.4, sunk[1].has(i) ? "is-sunk" : "")).join("");
+    $("hj-mini-name").textContent = net ? `${net.name(1 - main)}의 바다 ⇄` : main === 1 ? "내 바다 (눌러서 크게)" : "적의 바다 (눌러서 크게)";
+    $("hj-left").innerHTML = H.SHIPS.map((_, i) => shipHtml(i, !watching() || main === 1, 0.4, sunk[watching() ? main : 1].has(i) ? "is-sunk" : "")).join("");
     $("hj-left").title = "적의 함대. 격침한 배는 어둡게 보입니다";
-    $("hj-turn").hidden = !(phase === "play" && !busy && skill && skill.i === 3);
+    $("hj-turn").hidden = !(phase === "play" && !busy && !sent && skill && skill.i === 3);
+    if (net && !busy && phase !== "look") $("hj-ammo").textContent = watching() ? `${net.name(main)}의 바다` : sent ? "명령 보냄" : $("hj-ammo").textContent;
     const fire = $("hj-fire");
     if (phase === "look") { fire.disabled = false; fire.textContent = "결과 보기"; }
     else if (busy) { fire.disabled = true; fire.textContent = "포격 중"; }
+    else if (phase === "watch") { fire.disabled = true; fire.textContent = "관전 중"; }
+    else if (sent) { fire.disabled = true; fire.textContent = "상대 기다리는 중"; }
     else if (armed != null) { fire.disabled = true; fire.textContent = armed === 4 ? `빈 칸 ${2 - (skill ? skill.at.length : 0)}곳 고르기` : "자리 고르기"; }
     else { fire.disabled = left > 0; fire.textContent = left > 0 ? `포탄 ${left}발 더` : "발사!"; }
   }
@@ -257,12 +263,12 @@
   // game에서 화면에 보일 것을 다시 만든다
   function sync() {
     const me = game.sides[0], foe = game.sides[1];
-    marks[1] = H.seen(foe);
-    marks[0] = me.shot.map((v, p) => {
-      const b = H.baitAt(me, p), ship = H.shipAt(me, p);
+    const own = (side) => side.shot.map((v, p) => {                                      // 배와 미끼를 다 아는 쪽이 보는 표시
+      const b = H.baitAt(side, p), ship = H.shipAt(side, p);
       if (b) return v ? "baithit" : "bait";
-      return v ? (ship >= 0 ? (H.isSunk(me, ship) ? "sunk" : "hit") : "miss") : "";
+      return v ? (ship >= 0 ? (H.isSunk(side, ship) ? "sunk" : "hit") : "miss") : "";
     });
+    marks = [own(me), watching() ? own(foe) : foe.view ? foe.view.slice() : H.seen(foe)];
     sunk = [me, foe].map((s) => new Set(H.SHIPS.map((_, i) => i).filter((i) => H.isSunk(s, i))));
   }
 
@@ -346,6 +352,11 @@
 
   function depart() {
     if (!H.validFleet(fleet)) return;
+    if (net) {
+      const go = $("hj-go"); go.disabled = true; sfx("go");
+      net.place(fleet).catch((e) => { go.disabled = false; sfx("bad"); tip(e.message); });
+      return;
+    }
     game = H.newGame(level, fleet, H.randomFleet(Math.random));
     stat = { shots: 0, hits: 0 };
     save(); begin(); sfx("go");
@@ -358,7 +369,7 @@
 
   function trim() { const n = quota(); if (cells.length > n) cells.length = n; }
   function chooseOrder(i) {
-    if (phase !== "play" || busy || !H.canUse(game.sides[0], i)) return;
+    if (phase !== "play" || busy || sent || !H.canUse(game.sides[0], i)) return;
     if (armed === i || (skill && skill.i === i)) {                                        // 한 번 더 누르면 물린다
       armed = null; skill = null; main = 1; sfx("undo"); say(`${eul(ORDER[i].name)} 아껴 둡니다.`); refresh(); return;
     }
@@ -371,7 +382,7 @@
   function nearDir(p) { const r = Math.floor(p / 10), c = p % 10, d = [c, 9 - c, r, 9 - r]; return d.indexOf(Math.min(...d)); }
   // 판 둘레의 글자(가~차)와 숫자(1~10)를 누르면 그 줄로 겨눈다. 같은 줄을 다시 누르면 반대쪽에서 출발한다
   function tapLabel(e) {
-    if (phase !== "play" || busy || main !== 1 || !(armed === 3 || (skill && skill.i === 3))) return;
+    if (phase !== "play" || busy || sent || main !== 1 || !(armed === 3 || (skill && skill.i === 3))) return;
     const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W - LEFT, y = ((e.clientY - r.top) / r.height) * BH - TOP;
     const col = y < 0 && x >= 0 && x < 320, row = x < 0 && y >= 0 && y < 320;
     if (!col && !row) return;
@@ -385,7 +396,7 @@
   function bad(t) { sfx("bad"); say(t); }
 
   function tapSea(p) {
-    if (phase !== "play" || busy) return;
+    if (phase !== "play" || busy || sent) return;
     const me = game.sides[0], foe = game.sides[1];
     if (armed === 4) {
       if (main !== 0) return;
@@ -429,39 +440,42 @@
   }
   function orderCut(who, i) {
     const o = ORDER[i], foe = who === 1, name = foe ? foeOrderName(i) : o.name;
+    if (watching() && foe && i === 2) return cut({ icon: fleetIcon(2), title: name + "!", sub: `${net.name(1)}의 함대 · ${SHIP[i][1]}의 어명`, foe, sound: "foeOrder" });
     const art = foe ? [{ icon: fleetIcon(0) }, { img: "plane" }, { icon: fleetIcon(2) }, { icon: FX_URL.foeSub }, { icon: FX_URL[5] }][i]
       : i === 3 ? { icon: FX_URL.sub } : i === 4 ? { img: "chef" } : o.cut ? { img: o.cut } : { icon: FX_URL[o.fx] };
-    return cut({ ...art, title: name + "!", sub: foe && i === 4 ? "적이 미끼를 띄웠다. 명중이 거짓일 수 있다" : `${SHIP[i][who]}의 어명`, foe, sound: foe ? "foeOrder" : "order" + i });
+    return cut({ ...art, title: name + "!", sub: watching() ? `${net.name(who)}의 함대 · ${SHIP[i][who]}의 어명` : foe && i === 4 ? "적이 미끼를 띄웠다. 명중이 거짓일 수 있다" : `${SHIP[i][who]}의 어명`, foe, sound: foe ? "foeOrder" : "order" + i });
   }
   const fleetIcon = (i) => C.canvas(H.SHIPS[i].n * 32, 32, (g) => g.drawImage(IMG.fleet, -160, -32 * i)).toDataURL();
 
   // who가 쏜 결과를 상대 바다에 한 발씩 보여 준다
   async function playShots(who, res, mine) {
-    const sea = 1 - who, M = marks[sea];
+    const sea = 1 - who, M = marks[sea], W = watching(), whose = net ? net.name(who) : "적", other = net ? net.name(sea) : "적";   // W면 두 바다를 다 아는 눈으로 적는다
     main = sea; refresh();
     if (res.exposed.length) {
-      if (who === 0) { res.exposed.forEach((p) => { M[p] = "bait"; boom(1, p, 5); }); sfx("bait"); say("명중인 줄 알았는데 조개였습니다! 속았습니다."); }
+      if (W) { res.exposed.forEach((p) => boom(sea, p, who === 0 ? 5 : 4)); say(`${whose}의 함대가 미끼에 속았다는 것을 알아챘습니다.`); }
+      else if (who === 0) { res.exposed.forEach((p) => { M[p] = "bait"; boom(1, p, 5); }); sfx("bait"); say("명중인 줄 알았는데 조개였습니다! 속았습니다."); }
       else { res.exposed.forEach((p) => boom(0, p, 4)); say("적이 국수 접시였다는 것을 알아챘습니다."); }
       await sleep(900); if (run !== mine) return;
     }
     if (res.skill === "torp" && !res.guarded) for (const p of res.path) {
-      if (who === 0 && !M[p]) M[p] = "empty";
+      if (who === 0 && !W && !M[p]) M[p] = "empty";
       boom(sea, p, 1, true); sfx("torp"); await sleep(75); if (run !== mine) return;
     }
-    say(who === 0 ? (res.guarded ? "적이 모두 쳐냅니다!" : "발사!") : res.guarded ? "덕돌무적! 모두 쳐냅니다." : "적의 포탄이 날아옵니다!");
+    say(W ? (res.guarded ? `${other}의 함대가 모두 쳐냅니다!` : `${whose}의 함대가 발사!`) : who === 0 ? (res.guarded ? "적이 모두 쳐냅니다!" : "발사!") : res.guarded ? "덕돌무적! 모두 쳐냅니다." : "적의 포탄이 날아옵니다!");
     let hits = 0;
     for (const s of res.shots) {
       if (!skip) fx.push({ sea, p: s.p, kind: "aim", t: performance.now(), d: SHELL * 0.55 });
       if (!skip) sfx(who === 0 ? "fall" : "foeFall");
       await sleep(SHELL * 0.55); if (run !== mine) return;
       if (s.hit === null) { boom(sea, s.p, 2, true); if (!skip) sfx("block"); }
-      else if (s.hit) { hits++; M[s.p] = sea === 0 && H.baitAt(game.sides[0], s.p) ? "baithit" : "hit"; boom(sea, s.p, 0); shake = 7; if (!skip) sfx(sea === 0 && M[s.p] === "hit" ? "hurt" : "hit"); }
+      else if (s.hit) { hits++; M[s.p] = (sea === 0 || W) && H.baitAt(game.sides[sea], s.p) ? "baithit" : "hit"; boom(sea, s.p, 0); shake = 7; if (!skip) sfx(sea === 0 && M[s.p] === "hit" ? "hurt" : "hit"); }
       else { M[s.p] = "miss"; boom(sea, s.p, 1); if (!skip) sfx("miss"); }
       await sleep(SHELL * 0.45); if (run !== mine) return;
     }
-    if (who === 0 && !res.guarded) { stat.shots += res.shots.length; stat.hits += hits; }
+    if (who === 0 && !res.guarded && stat) { stat.shots += res.shots.length; stat.hits += hits; }
     if (res.scout.length || (who === 1 && res.skill === "scout")) {
-      if (who === 0) { res.scout.forEach((s) => { M[s.p] = s.ship ? "spot" : "empty"; }); const n = res.scout.filter((s) => s.ship).length; say(n ? `정찰 결과, 배가 ${n}칸 보입니다!` : "정찰 결과, 아무것도 없습니다."); }
+      if (W) { H.squareCells(res.at).forEach((p) => boom(sea, p, 3, true)); say(`${whose}의 함대가 바다를 들여다보았습니다. 배가 ${res.scout.filter((s) => s.ship).length}칸 보였습니다.`); }
+      else if (who === 0) { res.scout.forEach((s) => { M[s.p] = s.ship ? "spot" : "empty"; }); const n = res.scout.filter((s) => s.ship).length; say(n ? `정찰 결과, 배가 ${n}칸 보입니다!` : "정찰 결과, 아무것도 없습니다."); }
       else { H.squareCells(res.at).forEach((p) => boom(0, p, 3, true)); say("적이 내 바다를 들여다보았습니다."); }
       sfx(who === 0 ? "scout" : "foeScout"); dirty = true; await sleep(900); if (run !== mine) return;
     }
@@ -469,17 +483,69 @@
       sunk[sea].add(i); H.cellsOf(i, game.sides[sea].ships[i]).forEach((p) => { M[p] = "sunk"; });
       shake = 16; refresh();
       const lost = game.sides[sea].used[i] ? "" : ` · ${sea === 1 ? foeOrderName(i) : ORDER[i].name}도 사라졌다`;
-      await cut(who === 0 ? { img: "seungho", title: "격침!", sub: SHIP[i][1] + lost, sound: "sink" } : { img: "flag", title: "침몰…", sub: SHIP[i][0] + lost, foe: true, sound: "lost" });
+      await cut(W ? { img: who === 0 ? "seungho" : "flag", title: "격침!", sub: `${net.name(sea)}의 ${SHIP[i][sea]}${lost}`, foe: who === 1, sound: "sink" } : who === 0 ? { img: "seungho", title: "격침!", sub: SHIP[i][1] + lost, sound: "sink" } : { img: "flag", title: "침몰…", sub: SHIP[i][0] + lost, foe: true, sound: "lost" });
       if (run !== mine) return;
     }
     await sleep(PAUSE);
   }
 
+  // sync()로 만든 지금 모습을, 마지막 라운드의 포격이 떨어지기 전으로 되감는다 (대전에서 장면을 틀 때). 장면이 끝나면 sync()가 바로잡는다
+  function rewind(out) {
+    out.forEach((res, who) => {
+      const sea = 1 - who, M = marks[sea], known = sea === 0 || watching(), side = game.sides[sea];
+      res.sunk.forEach((i) => { sunk[sea].delete(i); H.cellsOf(i, side.ships[i]).forEach((p) => { M[p] = "hit"; }); });
+      if (!res.guarded) res.shots.forEach((s) => { M[s.p] = known && H.baitAt(side, s.p) ? "bait" : !known && side.spot[s.p] ? "spot" : ""; });
+      if (!known) { res.exposed.forEach((p) => { M[p] = "hit"; }); [...res.path, ...res.scout.map((s) => s.p)].forEach((p) => { if (M[p] === "empty" || M[p] === "spot") M[p] = ""; }); }
+    });
+  }
+  // 대전: 마지막 라운드의 포격 장면. 끝나면 true, 그사이 판을 떠났으면 false
+  async function replay() {
+    const mine = ++run, out = last.out, kind = (o) => H.SHIPS.findIndex((s) => s.skill === o.skill);
+    busy = true; skip = false; overlay.hidden = true; fx = []; sync(); rewind(out); main = 1; refresh(); sfx("fire");
+    $("hj-round").textContent = `${last.round}라운드`;
+    for (const who of [0, 1]) if (run === mine && out[who].skill) await orderCut(who, kind(out[who]));
+    for (const who of [0, 1]) if (run === mine) await playShots(who, out[who], mine);
+    if (run !== mine) return false;
+    busy = false; skip = false; fx = []; main = 1; sync(); refresh();
+    return true;
+  }
+  function summary() {
+    const count = (o) => o.shots.filter((s) => s.hit).length;
+    if (watching()) return [0, 1].map((w) => `${net.name(w)}: ${last.out[w].guarded ? "막힘" : `명중 ${count(last.out[w])}`}`).join(", ") + "\n";
+    const hurt = last.out[1].shots.filter((s) => s.hit && H.shipAt(game.sides[0], s.p) >= 0).length;
+    return (last.out[0].guarded ? "상대가 모두 쳐냈습니다. " : `명중 ${count(last.out[0])}. `) + (last.out[1].guarded ? "날아온 포탄은 쳐냈습니다. " : `내 배는 ${hurt}칸 맞았습니다. `);
+  }
+  // 대전: 서버가 보낸 판을 화면에 올린다. fresh면 아직 못 본 마지막 라운드의 장면부터 튼다
+  async function loadMatch(n, v, fresh) {
+    const same = net === n && game && (phase === "play" || phase === "watch") && game.round === v.game.round && v.state === "play" && !fresh;
+    net = n; last = v.last; sent = !v.watching && v.ordered[0];
+    if (same) {                                                                          // 상대가 명령했다는 소식뿐이면 고르던 것을 건드리지 않는다
+      if (sent && v.order) { cells = v.order.cells; skill = v.order.skill; armed = null; }
+      if (!busy) { say(net.status()); refresh(); }
+      return;
+    }
+    game = v.game; stat = null; drag = null; clearOrder(); phase = v.watching ? "watch" : "play"; cutBox.hidden = true;
+    if (sent && v.order) { cells = v.order.cells; skill = v.order.skill; if (skill && skill.i === 3) torpDir = (skill.at.axis === "c" ? 2 : 0) + (skill.at.back ? 1 : 0); }
+    if (fresh) { show2(); if (!(await replay())) return; } else { run++; busy = false; main = 1; overlay.hidden = true; sync(); refresh(); show2(); }
+    if (net.view && net.view.state === "over") {
+      phase = "over"; refresh();
+      if (fresh) sfx(v.over === "draw" ? "draw" : v.over === 0 || v.watching ? "win" : "lose");
+      net.end(); return;
+    }
+    say((fresh ? summary() : "") + net.status());
+  }
+
+  async function sendOrder(order) {
+    sent = true; sfx("fire"); say("명령을 보내는 중…"); refresh();
+    try { await net.order(game.round, order); } catch (e) { sent = false; refresh(); bad(e.message); }
+  }
+
   async function fire() {
-    if (phase === "look") { finish(true); return; }
-    if (phase !== "play" || busy || armed != null) return;
+    if (phase === "look") { if (net) { phase = "over"; refresh(); net.end(); } else finish(true); return; }
+    if (phase !== "play" || busy || sent || armed != null) return;
     const order = { cells: cells.slice(), skill }, why = H.check(game, 0, order);
     if (why) return bad(why);
+    if (net) return sendOrder(order);
     const foeOrder = H.botOrder(game, 1, Math.random), out = H.resolve(game, [order, foeOrder]);
     const mine = run, before = { ...stat };
     const good = out[0].shots.filter((s) => s.hit).length;
@@ -503,13 +569,14 @@
 
   function show(html, title) { overlay.classList.toggle("is-title", !!title); overlay.innerHTML = html; overlay.hidden = false; overlay.scrollTop = 0; }
   function title() {
-    phase = "title"; run++; busy = false; cutBox.hidden = true; retune();
+    phase = "title"; net = null; sent = false; last = null; run++; busy = false; cutBox.hidden = true; retune();
     const s = saved();
     show(`
       <h3>${NAME}</h3>
       <div class="hj-levels">
         ${s ? `<button type="button" class="is-main" data-act="resume"><span><b>이어하기</b>${LEVEL[s.game.level].name} · ${s.game.round}라운드</span></button>` : ""}
         ${LEVEL.map((l, i) => `<button type="button" data-act="level" data-lv="${i}"><span><b>${l.name}</b>${l.desc}</span></button>`).join("")}
+        ${window.STORE && window.STORE.enabled ? `<button type="button" class="is-vs" data-act="lobby"><span><b>둘이 겨루기</b>친구와 비실시간 대전 · 관전</span></button>` : ""}
       </div>
       <div class="hj-pair"><button type="button" class="btn" data-act="help">하는 법</button><button type="button" class="btn" data-act="music">${musicText()}</button></div>`, true);
   }
@@ -524,15 +591,16 @@
       <button type="button" class="btn primary" data-act="back">알겠다</button>`);
   }
   function menu() {
-    if (!overlay.hidden) { if (phase === "play" || phase === "deploy" || phase === "look") overlay.hidden = true; return; }
-    if (phase === "look") { finish(true); return; }
+    if (!overlay.hidden) { if (phase === "play" || phase === "deploy" || phase === "look" || phase === "watch") overlay.hidden = true; return; }
+    if (phase === "look") { fire(); return; }
     show(`<p class="game-reason" style="color:#ecd6ae">잠시 멈춤</p>
       <div class="hj-levels">
         <button type="button" class="is-main" data-act="close"><b>계속하기</b></button>
         <button type="button" data-act="help"><b>하는 법</b></button>
         <button type="button" data-act="music"><b>${musicText()}</b></button>
-        <button type="button" data-act="title">${phase === "play" ? "<span><b>처음 화면으로</b>판은 저장되어 이어할 수 있다</span>" : "<b>처음 화면으로</b>"}</button>
-        ${phase === "play" && !busy ? '<button type="button" data-act="resign"><span><b>항복하기</b>1패로 적힌다</span></button>' : ""}
+        ${net ? (last && !busy && phase !== "deploy" ? '<button type="button" data-act="replay"><b>지난 포격 다시 보기</b></button>' : "") + net.menu(phase === "play") : ""}
+        ${net ? "" : `<button type="button" data-act="title">${phase === "play" ? "<span><b>처음 화면으로</b>판은 저장되어 이어할 수 있다</span>" : "<b>처음 화면으로</b>"}</button>`}
+        ${!net && phase === "play" && !busy ? '<button type="button" data-act="resign"><span><b>항복하기</b>1패로 적힌다</span></button>' : ""}
       </div>`);
   }
   let result = null;
@@ -569,13 +637,14 @@
     back: () => { if (helpFrom === "title") title(); else { overlay.hidden = true; menu(); } },
     close: () => { overlay.hidden = true; canvas.focus({ preventScroll: true }); },
     resign: () => { finish(false, true); },
-    look: () => { phase = "look"; overlay.hidden = true; main = 1; sync(); say("적의 함대가 있던 자리입니다. 작은 판을 누르면 내 바다를 볼 수 있습니다."); refresh(); }
+    lobby: () => api.lobby(), replay: () => { api.replay(); },
+    look: () => { phase = "look"; overlay.hidden = true; main = 1; sync(); say((net ? net.name(1) + "의" : "적의") + " 함대가 있던 자리입니다. 작은 판을 누르면 다른 바다를 볼 수 있습니다."); refresh(); }
   };
   overlay.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b) ACT[b.dataset.act](b); });
 
   /* ---------- 조작 ---------- */
 
-  const swap = () => { if (busy || armed != null || (phase !== "play" && phase !== "look")) return; main = 1 - main; sfx("pick"); refresh(); };
+  const swap = () => { if (busy || armed != null || (phase !== "play" && phase !== "look" && phase !== "watch")) return; main = 1 - main; sfx("pick"); refresh(); };
   $("hj-orders").innerHTML = ORDER.map(() => `<button type="button"><i></i><span></span></button>`).join("");
   $("hj-orders").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) chooseOrder([...$("hj-orders").children].indexOf(b)); });
   $("hj-swap").addEventListener("click", swap);
@@ -631,6 +700,17 @@
   menuBtn.title = "메뉴"; menuBtn.setAttribute("aria-label", "메뉴");
   menuBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" fill="currentColor"/></svg>';
 
+  // 대전(haejeon-match.js)이 쓰는 창구
+  const api = window.HAEJEON_UI = {
+    overlay, show, say, title, load: loadMatch,
+    lobby() {},                                                                          // haejeon-match.js가 채운다
+    close() { net = null; sent = false; last = null; run++; busy = false; skip = false; fx = []; cutBox.hidden = true; phase = "title"; refresh(); },
+    closeBoard() { run++; busy = false; cutBox.hidden = true; phase = "over"; retune(); },
+    deploy(n) { if (net === n && phase === "deploy") return; net = n; deploy(level); },
+    // 다시 보기. 고르던 명령은 그대로 둔다
+    async replay() { if (busy || !last) return; const over = net.view.state === "over"; phase = over ? "over" : watching() ? "watch" : "play"; if (!(await replay())) return; if (net.view.state === "over") net.end(); else say(net.status()); }
+  };
+
   showRecord(); C.loadHall($("hall-list"), GAME, 7, 10); title();
   Promise.all([IMG.fleet, IMG.fx].map((i) => i.decode())).then(() => {
     cutIcons(); [...$("hj-orders").children].forEach((b, i) => { b.firstElementChild.style.cssText = iconStyle(i); }); dirty = true;
@@ -638,5 +718,5 @@
   requestAnimationFrame(draw);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__haejeon = { get s() { return { phase, game, busy, cells, skill, armed, main, marks, sunk, fleet, stat, level }; }, SFX, music, tapSea, chooseOrder, fire, setGame(g) { game = g; stat = { shots: 0, hits: 0 }; begin(); }, skip() { skip = true; } };
+  window.__haejeon = { get s() { return { phase, game, busy, cells, skill, armed, main, marks, sunk, fleet, stat, level, sent, last }; }, SFX, music, tapSea, chooseOrder, fire, setGame(g) { game = g; stat = { shots: 0, hits: 0 }; begin(); }, skip() { skip = true; } };
 })();

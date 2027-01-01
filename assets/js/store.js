@@ -167,9 +167,12 @@
   const submitScore = (game, nickname, score) =>
     rpc("submit_score", { p_game: game, p_nickname: nickname, p_score: score, p_since: sinceOf(game) });
 
+  // 덕돌해전 대전: haejeon_ 로 시작하는 함수를 부른다 (haejeon-match.js, layout.js)
+  const haejeon = (name, args) => rpc("haejeon_" + name, args || {});
+
   window.STORE = {
     enabled, loadPosts, loadComments, render, isHtml,
     createPost, updatePost, verifyPost, deletePost, upvote, view,
-    addComment, deleteComment, uploadImage, topScores, submitScore
+    addComment, deleteComment, uploadImage, topScores, submitScore, haejeon
   };
 })();
