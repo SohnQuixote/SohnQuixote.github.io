@@ -36,6 +36,7 @@ tools/pixel/line.py     뚝벤스보른 도트 원본: 승호인 전신·고양�
 tools/whack_sim.py      승호인 잡기 난이도 모의실험 (숫자 표를 고친 뒤 실행해 점수 분포 확인)
 tools/sangso_sim.js     상소문 받기 모의실험 (운의 크기: 받을 수 없는 물건 비율, 점수·연속·황금 조개 분포)
 tools/line_sim.py       뚝벤스보른 난이도 모의실험 (완주 시간, 마구 누르기 확인)
+tools/sujang_sim.py     수장하라!(가칭) 발사 규칙 모의실험 (한 판의 라운드 수, 무승부, 역전 확률. numpy 필요)
 data/posts.json       Supabase를 연결하기 전 읽기 전용 모드에서 보여 줄 글
 supabase/schema.sql   테이블·뷰·RPC 함수·이미지 버킷·첫 글. Supabase SQL Editor에서 한 번 실행
 supabase/migrate-002-rich-editor.sql  본문 길이 제한 50,000 → 200,000자 (이미 schema.sql을 돌린 DB에 한 번 실행)
@@ -54,6 +55,7 @@ docs/GAME-TEMU-TANK.md  2번 게임 「테무산 탱크 격파」 기획 (개발
 docs/GAME-DUCKMAN.md    「덕맨」 기획·결정·숫자·난이도 기록 (데모 개발함)
 docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/GAME-LINE.md       「뚝벤스보른」 기획·결정·숫자·모의실험 기록 (데모 개발함)
+docs/GAME-SUJANG.md     「수장하라!」(가칭) 기획: 배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전 (개발 전)
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```
