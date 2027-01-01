@@ -794,6 +794,7 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hj-levels button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 12px; border: 2px solid #121418; background: #ecd6ae; color: #121418; text-align: left; font-family: inherit; font-weight: 400; font-size: 13px; line-height: 1.35; cursor: pointer; }
 .hj-levels button b { display: block; font: 400 18px/1.2 "Black Han Sans", sans-serif; }
 .hj-levels button:hover, .hj-levels button.is-main { background: #e24c2c; }
+.hj-pair { display: flex; gap: 10px; }
 .hj-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; text-align: left; font-size: 13.5px; line-height: 1.5; color: #ecd6ae; max-width: 350px; }
 .hj-rules li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
 .hj-rules i { width: 40px; height: 32px; background: center / contain no-repeat; image-rendering: pixelated; }

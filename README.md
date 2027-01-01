@@ -19,7 +19,7 @@ game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로
                       game-duckman.js 규칙·숫자 표 · duckman-map.js 길 정보(자동 생성)
 game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
 game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 박자에 맞춰야 통과, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
-game-haejeon.html     미니게임 「덕돌해전」 데모 (배틀쉽 기반 해전, 봇전, 세로 9:16) · haejeon-rules.js 규칙·봇(화면과 무관) · game-haejeon.js 화면
+game-haejeon.html     미니게임 「덕돌해전」 데모 (배틀쉽 기반 해전, 봇전, 세로 9:16) · haejeon-rules.js 규칙·봇(화면과 무관) · game-haejeon.js 화면·효과음 · haejeon-music.js 노래 악보
 404.html
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
 assets/js/store.js    데이터 계층 (Supabase 읽기/RPC 쓰기/이미지 업로드, 본문 렌더: 편집기 HTML·예전 마크다운)

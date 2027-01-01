@@ -11,8 +11,8 @@
  * 그림은 tools/pixel/haejeon.py가 만든다 (assets/img/pixel/haejeon-*.png).
  */
 (function () {
-  const H = window.HAEJEON, C = window.GAME_CORE, NAME = window.SITE.games.find((g) => g.slug === "haejeon").name;
-  const SAVE = "haejeon-save", REC = "haejeon-rec";
+  const SONGS = window.HAEJEON_MUSIC, H = window.HAEJEON, C = window.GAME_CORE, NAME = window.SITE.games.find((g) => g.slug === "haejeon").name;
+  const SAVE = "haejeon-save", REC = "haejeon-rec", MUTE = "haejeon-music-off";
   const W = 360, TOP = 20, LEFT = 28, CELL = 32, BH = 346, SCALE = 2;
   const SHELL = 270, CUT = 1150, PAUSE = 550;                      // 장면 길이(1/1000초): 포탄 하나, 컷인, 숨 고르기
 
@@ -43,26 +43,47 @@
   const IMG = { fleet: load("fleet"), fx: load("fx") };
   ["otter", "plane", "seungho", "chef", "flag"].forEach((n) => load("cut-" + n));     // 컷인이 늦게 뜨지 않게 미리 받아 둔다
 
-  const noise = (f, to, d, v, at) => ({ f, to, d, v, at: at || 0, w: "sawtooth" });
+  /* ---------- 효과음 (음 적는 법은 game-core.js renderNotes) ---------- */
+
+  const { tune, ring } = C;
+  const noise = (f, to, d, v, at) => ({ f, to, d, v, at: at || 0, w: "noise" });
+  const low = (f, to, d, v, at) => ({ f, to, d, v, at: at || 0, w: "sine" });
+  const boomNotes = (v, at) => [noise(2600, 120, 0.42, v, at), low(150, 38, 0.38, v * 1.3, at), noise(6000, 2000, 0.05, v * 0.6, at)];   // 쾅: 터지는 소리 + 낮은 울림 + 첫 파열음
   const SFX = {
-    pick: [{ f: 880, d: 0.04, w: "square", v: 0.05 }], undo: [{ f: 520, d: 0.05, w: "square", v: 0.05 }],
-    bad: [{ f: 200, to: 140, d: 0.14, w: "square", v: 0.07 }],
-    place: [{ f: 300, to: 180, d: 0.1, w: "triangle", v: 0.25 }], turn: [{ f: 500, to: 700, d: 0.07, w: "triangle", v: 0.15 }],
-    go: C.tune([294, 392, 440, 587], 0.13, 0.16, "square", 0.07),
-    fire: [noise(220, 45, 0.28, 0.16), { f: 110, to: 35, d: 0.35, w: "square", v: 0.12 }],
-    hit: [noise(480, 50, 0.26, 0.16), { f: 160, to: 40, d: 0.3, w: "square", v: 0.12 }],
-    miss: [{ f: 700, to: 240, d: 0.16, w: "sine", v: 0.14 }, { f: 420, to: 900, at: 0.1, d: 0.09, w: "sine", v: 0.07 }],
-    block: [{ f: 2200, to: 1700, d: 0.16, w: "triangle", v: 0.16 }, { f: 3300, d: 0.1, w: "sine", v: 0.06 }],
-    scout: C.tune([988, 1319], 0.09, 0.12, "sine", 0.14), torp: [{ f: 180, to: 360, d: 0.1, w: "triangle", v: 0.16 }],
-    order: [{ f: 98, d: 0.3, w: "triangle", v: 0.3 }, ...C.tune([392, 523, 784], 0.08, 0.14, "square", 0.07)],
-    foeOrder: [{ f: 82, d: 0.3, w: "triangle", v: 0.3 }, ...C.tune([330, 311, 247], 0.1, 0.16, "sawtooth", 0.07)],
-    sink: [noise(300, 30, 0.7, 0.16), ...C.tune([523, 659, 784], 0.12, 0.16, "square", 0.07)],
-    lost: [noise(200, 28, 0.8, 0.16), ...C.tune([330, 262, 196], 0.14, 0.2, "triangle", 0.18)],
-    bait: C.tune([784, 622, 784, 622], 0.07, 0.07, "square", 0.06),
-    win: [...C.tune([523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.17, "square", 0.07), ...C.ring(0.66, 0.12)],
-    lose: C.tune([392, 330, 262, 196], 0.16, 0.2, "triangle", 0.18)
+    pick: [{ f: 1040, d: 0.03, w: "square", v: 0.04 }, noise(5000, 2500, 0.03, 0.05)], undo: [{ f: 620, to: 420, d: 0.06, w: "square", v: 0.04 }],
+    bad: [{ f: 180, to: 130, d: 0.09, w: "square", v: 0.06 }, { f: 170, to: 120, at: 0.11, d: 0.11, w: "square", v: 0.06 }],
+    place: [noise(1100, 300, 0.2, 0.16), low(210, 90, 0.16, 0.22)], turn: [{ f: 420, to: 640, d: 0.07, w: "triangle", v: 0.14 }, noise(2000, 900, 0.06, 0.05)],
+    go: [{ f: 147, d: 0.85, w: "sawtooth", v: 0.07 }, { f: 220, d: 0.85, w: "sawtooth", v: 0.05 }, { f: 147, at: 0.95, d: 0.5, w: "sawtooth", v: 0.07 }, { f: 220, at: 0.95, d: 0.5, w: "sawtooth", v: 0.05 }],   // 뱃고동 두 번
+    fire: [0, 0.07, 0.15, 0.24].flatMap((at, i) => boomNotes(0.13 - i * 0.015, at)),                       // 네 포문이 잇달아
+    fall: [{ f: 1900, to: 620, d: 0.14, w: "sine", v: 0.05 }], foeFall: [{ f: 1300, to: 380, d: 0.14, w: "sine", v: 0.07 }],   // 포탄이 떨어지는 휘파람
+    hit: boomNotes(0.24), hurt: [...boomNotes(0.26), { f: 880, at: 0.1, d: 0.06, w: "square", v: 0.04 }, { f: 880, at: 0.2, d: 0.06, w: "square", v: 0.04 }],   // 내 배가 맞으면 경보가 섞인다
+    miss: [noise(900, 3200, 0.14, 0.12), noise(3000, 500, 0.3, 0.1, 0.1), low(340, 110, 0.14, 0.1)],         // 솟았다 쏟아지는 물보라
+    block: [...ring(0, 0.1), { f: 1500, to: 2600, d: 0.12, w: "triangle", v: 0.12 }, noise(7000, 3000, 0.06, 0.08)],
+    scout: [0, 0.16, 0.32].map((at) => ({ f: 1480, d: 0.13, at, w: "sine", v: 0.12 })), foeScout: [0, 0.16, 0.32].map((at) => ({ f: 740, d: 0.13, at, w: "sine", v: 0.13 })),
+    torp: [{ f: 240, to: 420, d: 0.07, w: "triangle", v: 0.13 }, noise(700, 1500, 0.08, 0.05)],
+    // 어명마다 다른 소리. 배 순서와 같다
+    order0: [{ f: 90, to: 210, d: 0.22, w: "sawtooth", v: 0.13 }, { f: 210, to: 70, at: 0.22, d: 0.5, w: "sawtooth", v: 0.15 }, noise(900, 2600, 0.24, 0.09), noise(2600, 300, 0.5, 0.12, 0.22), ...boomNotes(0.16, 0.66)],   // 수달의 포효
+    order1: [...Array.from({ length: 16 }, (_, i) => ({ f: 105 + i * 2, at: i * 0.055, d: 0.045, w: "sawtooth", v: 0.08 + 0.1 * Math.sin((i / 15) * Math.PI) })), noise(600, 1200, 0.9, 0.09)],   // 다가왔다 멀어지는 프로펠러
+    order2: [...ring(0, 0.14), ...ring(0.28, 0.1), low(98, 92, 0.8, 0.22), ...tune([392, 523, 784], 0.1, 0.25, "triangle", 0.1)],
+    order3: [noise(500, 2400, 0.4, 0.12), ...[0.35, 0.6, 0.85].map((at) => ({ f: 1180, to: 1120, at, d: 0.2, w: "sine", v: 0.11 }))],
+    order4: [...tune([523, 659, 523, 784], 0.09, 0.08, "square", 0.08), noise(1400, 500, 0.16, 0.16, 0.42), noise(1400, 500, 0.16, 0.13, 0.6)],   // 살금살금, 퐁당퐁당
+    foeOrder: [low(82, 78, 0.5, 0.26), ...tune([330, 311, 247], 0.12, 0.2, "sawtooth", 0.055)],
+    sink: [...boomNotes(0.26), ...boomNotes(0.2, 0.18), noise(500, 90, 1.0, 0.13, 0.3), ...[0.5, 0.62, 0.72, 0.85, 0.95].map((at, i) => ({ f: 260 + (i % 3) * 110, to: 520 + (i % 3) * 120, at, d: 0.07, w: "sine", v: 0.08 })), ...tune([523, 659, 784, 1047], 0.1, 0.15, "square", 0.045)],   // 꼬르륵
+    lost: [...boomNotes(0.26), ...boomNotes(0.2, 0.2), noise(400, 70, 1.1, 0.14, 0.3), ...tune([330, 294, 247, 196], 0.18, 0.24, "triangle", 0.15)],
+    bait: tune([784, 622, 784, 622, 466], 0.07, 0.07, "square", 0.08),
+    win: [...[0, 0.18, 0.36].map((at) => noise(3000, 1400, 0.08, 0.06, at)), ...tune([659, 784, 880, 1047, 880, 1047, 1319], 0.16, 0.26, "square", 0.05), ...tune([330, 392, 440, 523, 440, 523, 659], 0.16, 0.26, "triangle", 0.1), ...ring(1.0, 0.1), low(110, 105, 0.7, 0.18, 0.96)],
+    lose: [...tune([440, 392, 330, 294, 220], 0.26, 0.34, "triangle", 0.15), low(73, 70, 1.3, 0.16, 0.5)],
+    draw: [...ring(0, 0.1), ...tune([440, 523, 440, 523, 494], 0.2, 0.26, "triangle", 0.13)]
   };
   const sfx = C.sfx(SFX);
+  const music = SONGS.player(C.sound);                                                      // 노래 (악보는 haejeon-music.js)
+  music.on = C.recall(MUTE) !== "1";
+  // 지금 화면에 맞는 노래로 바꾼다. 화면에 보인 격침만 센다 (판정이 먼저 끝나 결과를 미리 알려 주지 않게)
+  function retune() {
+    const few = phase === "play" && sunk.some((s) => s.size >= 3);
+    music.play(phase === "title" || phase === "deploy" ? "sail" : phase === "play" ? "battle" : null, few);
+    music.soften(busy ? 0.55 : 1);
+  }
   const batchim = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;       // 받침이 있는지
   const eul = (w) => w + (batchim(w) ? "을" : "를");
   const foeOrderName = (i) => (i === 2 ? "토후무적" : ORDER[i].name);
@@ -201,7 +222,7 @@
 
   const quota = () => H.need(game.sides[1], skill ? skill.i : null);
   function refresh() {
-    dirty = true;
+    dirty = true; retune();
     const dep = phase === "deploy";
     $("hj-deploy").hidden = !dep; $("hj-foot").hidden = $("hj-orders").hidden = dep;
     if (dep) return refreshDeploy();
@@ -392,7 +413,7 @@
     const o = ORDER[i], foe = who === 1, name = foe ? foeOrderName(i) : o.name;
     const art = foe ? [{ icon: fleetIcon(0) }, { img: "plane" }, { icon: fleetIcon(2) }, { icon: FX_URL.foeSub }, { icon: FX_URL[5] }][i]
       : i === 3 ? { icon: FX_URL.sub } : i === 4 ? { img: "chef" } : o.cut ? { img: o.cut } : { icon: FX_URL[o.fx] };
-    return cut({ ...art, title: name + "!", sub: foe && i === 4 ? "적이 미끼를 띄웠다. 명중이 거짓일 수 있다" : `${SHIP[i][who]}의 어명`, foe, sound: foe ? "foeOrder" : "order" });
+    return cut({ ...art, title: name + "!", sub: foe && i === 4 ? "적이 미끼를 띄웠다. 명중이 거짓일 수 있다" : `${SHIP[i][who]}의 어명`, foe, sound: foe ? "foeOrder" : "order" + i });
   }
   const fleetIcon = (i) => C.canvas(H.SHIPS[i].n * 32, 32, (g) => g.drawImage(IMG.fleet, -160, -32 * i)).toDataURL();
 
@@ -413,9 +434,10 @@
     let hits = 0;
     for (const s of res.shots) {
       if (!skip) fx.push({ sea, p: s.p, kind: "aim", t: performance.now(), d: SHELL * 0.55 });
+      if (!skip) sfx(who === 0 ? "fall" : "foeFall");
       await sleep(SHELL * 0.55); if (run !== mine) return;
       if (s.hit === null) { boom(sea, s.p, 2, true); if (!skip) sfx("block"); }
-      else if (s.hit) { hits++; M[s.p] = sea === 0 && H.baitAt(game.sides[0], s.p) ? "baithit" : "hit"; boom(sea, s.p, 0); shake = 7; if (!skip) sfx("hit"); }
+      else if (s.hit) { hits++; M[s.p] = sea === 0 && H.baitAt(game.sides[0], s.p) ? "baithit" : "hit"; boom(sea, s.p, 0); shake = 7; if (!skip) sfx(sea === 0 && M[s.p] === "hit" ? "hurt" : "hit"); }
       else { M[s.p] = "miss"; boom(sea, s.p, 1); if (!skip) sfx("miss"); }
       await sleep(SHELL * 0.45); if (run !== mine) return;
     }
@@ -423,7 +445,7 @@
     if (res.scout.length || (who === 1 && res.skill === "scout")) {
       if (who === 0) { res.scout.forEach((s) => { M[s.p] = s.ship ? "spot" : "empty"; }); const n = res.scout.filter((s) => s.ship).length; say(n ? `정찰 결과, 배가 ${n}칸 보입니다!` : "정찰 결과, 아무것도 없습니다."); }
       else { H.squareCells(res.at).forEach((p) => boom(0, p, 3, true)); say("적이 내 바다를 들여다보았습니다."); }
-      sfx("scout"); dirty = true; await sleep(900); if (run !== mine) return;
+      sfx(who === 0 ? "scout" : "foeScout"); dirty = true; await sleep(900); if (run !== mine) return;
     }
     for (const i of res.sunk) {
       sunk[sea].add(i); H.cellsOf(i, game.sides[sea].ships[i]).forEach((p) => { M[p] = "sunk"; });
@@ -463,7 +485,7 @@
 
   function show(html, title) { overlay.classList.toggle("is-title", !!title); overlay.innerHTML = html; overlay.hidden = false; overlay.scrollTop = 0; }
   function title() {
-    phase = "title"; run++; busy = false; cutBox.hidden = true;
+    phase = "title"; run++; busy = false; cutBox.hidden = true; retune();
     const s = saved();
     show(`
       <h3>${NAME}</h3>
@@ -471,8 +493,9 @@
         ${s ? `<button type="button" class="is-main" data-act="resume"><span><b>이어하기</b>${LEVEL[s.game.level].name} · ${s.game.round}라운드</span></button>` : ""}
         ${LEVEL.map((l, i) => `<button type="button" data-act="level" data-lv="${i}"><span><b>${l.name}</b>${l.desc}</span></button>`).join("")}
       </div>
-      <button type="button" class="btn" data-act="help">하는 법</button>`, true);
+      <div class="hj-pair"><button type="button" class="btn" data-act="help">하는 법</button><button type="button" class="btn" data-act="music">${musicText()}</button></div>`, true);
   }
+  const musicText = () => (music.on ? "노래 끄기" : "노래 켜기");
   let helpFrom = "title";
   function help() {
     helpFrom = phase === "title" ? "title" : "menu";
@@ -489,6 +512,7 @@
       <div class="hj-levels">
         <button type="button" class="is-main" data-act="close"><b>계속하기</b></button>
         <button type="button" data-act="help"><b>하는 법</b></button>
+        <button type="button" data-act="music"><b>${musicText()}</b></button>
         <button type="button" data-act="title">${phase === "play" ? "<span><b>처음 화면으로</b>판은 저장되어 이어할 수 있다</span>" : "<b>처음 화면으로</b>"}</button>
         ${phase === "play" && !busy ? '<button type="button" data-act="resign"><span><b>항복하기</b>1패로 적힌다</span></button>' : ""}
       </div>`);
@@ -499,7 +523,7 @@
       const over = resigned ? 1 : game.over, key = over === 0 ? "w" : over === 1 ? "l" : "d";
       result = { over, resigned, first: addRecord(key, game.round) };
       C.remember(SAVE, ""); run++; busy = false;
-      sfx(over === 0 ? "win" : "lose");
+      sfx(over === 0 ? "win" : over === 1 ? "lose" : "draw");
     }
     phase = "over"; cutBox.hidden = true; refresh();
     const { over, resigned: gave, first } = result, foe = LEVEL[game.level].name, rate = stat.shots ? Math.round((stat.hits / stat.shots) * 100) : 0;
@@ -518,7 +542,9 @@
   const ACT = {
     level: (b) => { C.sound.unlock(); deploy(Number(b.dataset.lv)); },
     resume: () => { const s = saved(); if (!s) { title(); return; } C.sound.unlock(); game = s.game; stat = s.stat; level = game.level; begin(); say("이어서 합니다. 포탄을 고르세요."); },
-    help, title, back: () => { if (helpFrom === "title") title(); else { overlay.hidden = true; menu(); } },
+    help, title,
+    music: (b) => { music.on = !music.on; C.remember(MUTE, music.on ? "0" : "1"); (b.querySelector("b") || b).textContent = musicText(); },   // 효과음은 그대로 둔다. 모든 소리는 위의 스피커 단추
+    back: () => { if (helpFrom === "title") title(); else { overlay.hidden = true; menu(); } },
     close: () => { overlay.hidden = true; canvas.focus({ preventScroll: true }); },
     resign: () => { finish(false, true); },
     look: () => { phase = "look"; overlay.hidden = true; main = 1; sync(); say("적의 함대가 있던 자리입니다. 작은 판을 누르면 내 바다를 볼 수 있습니다."); refresh(); }
@@ -539,6 +565,8 @@
 
   // 포격 장면은 화면 아무 데나 누르면 넘어간다. 메뉴·소리 단추는 빼고
   let born = 0;
+  stage.addEventListener("pointerdown", () => C.sound.unlock());                         // 브라우저는 처음 누르기 전에는 소리를 막는다
+  stage.addEventListener("click", () => C.sound.unlock());
   $("hj-ui").addEventListener("pointerdown", () => { if (busy && performance.now() - born > 350) skip = true; });
   $("hj-fire").addEventListener("pointerup", () => { born = performance.now(); });
   canvas.addEventListener("pointerdown", (e) => {
@@ -588,5 +616,5 @@
   requestAnimationFrame(draw);
 
   // 테스트·디버그용 (화면 동작에는 쓰지 않음)
-  window.__haejeon = { get s() { return { phase, game, busy, cells, skill, armed, main, marks, sunk, fleet, stat, level }; }, tapSea, chooseOrder, fire, setGame(g) { game = g; stat = { shots: 0, hits: 0 }; begin(); }, skip() { skip = true; } };
+  window.__haejeon = { get s() { return { phase, game, busy, cells, skill, armed, main, marks, sunk, fleet, stat, level }; }, SFX, music, tapSea, chooseOrder, fire, setGame(g) { game = g; stat = { shots: 0, hits: 0 }; begin(); }, skip() { skip = true; } };
 })();

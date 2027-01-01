@@ -130,17 +130,32 @@
 
   // 음 하나 = { f: 높이(Hz), to: 끝날 때 높이, at: 시작(초), d: 길이(초), w: 파형, v: 크기(0~1) }.
   // 소리 하나 = 음 여러 개의 배열. notes를 ctx의 t0 시각부터 out으로 울린다.
+  // w가 "noise"면 음 대신 쉭·쾅 하는 잡음을 낸다. 이때 f → to는 소리의 밝기(이 높이보다 높은 소리를 깎는다)다.
+  const hiss = new WeakMap();                                         // 소리판(ctx)마다 1초짜리 잡음을 한 번만 만든다
+  function noiseOf(ctx) {
+    if (!hiss.has(ctx)) {
+      const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      hiss.set(ctx, b);
+    }
+    return hiss.get(ctx);
+  }
   function renderNotes(ctx, out, notes, t0) {
     notes.forEach((n) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
+      const noisy = n.w === "noise", o = noisy ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain();
       const t = t0 + (n.at || 0), end = t + n.d;
-      o.type = n.w || "square";
-      o.frequency.setValueAtTime(n.f, t);
-      if (n.to) o.frequency.exponentialRampToValueAtTime(n.to, end);
+      let pitch = o.frequency, head = o;
+      if (noisy) {
+        o.buffer = noiseOf(ctx); o.loop = true;
+        head = ctx.createBiquadFilter(); head.type = "lowpass"; pitch = head.frequency;
+        o.connect(head);
+      } else o.type = n.w || "square";
+      pitch.setValueAtTime(n.f, t);
+      if (n.to) pitch.exponentialRampToValueAtTime(n.to, end);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(n.v || 0.1, t + 0.005);   // 톡 튀는 잡음이 없게 아주 짧게 키우고
       g.gain.exponentialRampToValueAtTime(0.0001, end);             // 끝까지 줄인다
-      o.connect(g); g.connect(out);
+      head.connect(g); g.connect(out);
       o.start(t); o.stop(end + 0.01);
     });
   }
