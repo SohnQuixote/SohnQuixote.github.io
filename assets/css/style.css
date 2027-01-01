@@ -799,6 +799,8 @@ html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touc
 .hj-rules li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
 .hj-rules i { width: 40px; height: 32px; background: center / contain no-repeat; image-rendering: pixelated; }
 .hj-levels button > b:only-child { text-align: center; grid-column: 1 / -1; }
+.hj-score { margin: 0; font-size: 20px; color: #ffe08a; }
+.hj-mine { margin-top: 22px; }
 .hj-note { margin: 0; font-size: 13px; line-height: 1.6; color: #5b6476; }
 .hj-record { list-style: none; margin: 0 0 10px; padding: 0; }
 .hj-record li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line, #ddd); font-size: 14px; }

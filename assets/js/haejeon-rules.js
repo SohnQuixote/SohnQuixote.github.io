@@ -255,6 +255,16 @@
     return { cells: AIM[game.level](foe, seen(foe), need(foe, skill ? skill.i : null), rnd), skill };
   }
 
-  const api = { SIZE, CELLS, SHOTS, SHIPS, cellsOf, inside, fits, randomFleet, validFleet, newGame, shipAt, isSunk, alive, baitAt, seen, crossCells, squareCells, lineCells, canUse, need, check, resolve, botOrder };
+  /*
+   * 혼자 하기 점수. 숫자 하나에 상대·승패·라운드를 담아 순위를 매기고, config.js의 scoreText가 글로 되돌린다.
+   *   승리 = 난이도(수병 1, 함장 2, 토후 3) × 1000 + (60 - 라운드) × 10   → 센 상대가 먼저, 같은 상대면 빠를수록 위
+   *   패배 = 난이도 × 100 + 격침한 배 × 10 (0~4척),  공멸 = 난이도 × 100 + 90   → 진 판은 언제나 이긴 판보다 아래
+   */
+  function toScore(level, over, rounds, sunkFoe) {
+    const k = level + 1;
+    return over === 0 ? k * 1000 + (60 - Math.min(59, Math.max(1, rounds))) * 10 : k * 100 + (over === 1 ? Math.min(4, sunkFoe) * 10 : 90);
+  }
+
+  const api = { SIZE, CELLS, SHOTS, SHIPS, cellsOf, inside, fits, randomFleet, validFleet, newGame, shipAt, isSunk, alive, baitAt, seen, crossCells, squareCells, lineCells, canUse, need, check, resolve, botOrder, toScore };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.HAEJEON = api;
 })(typeof window !== "undefined" ? window : globalThis);

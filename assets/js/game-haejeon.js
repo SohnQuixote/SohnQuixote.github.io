@@ -11,7 +11,7 @@
  * 그림은 tools/pixel/haejeon.py가 만든다 (assets/img/pixel/haejeon-*.png).
  */
 (function () {
-  const SONGS = window.HAEJEON_MUSIC, H = window.HAEJEON, C = window.GAME_CORE, NAME = window.SITE.games.find((g) => g.slug === "haejeon").name;
+  const SONGS = window.HAEJEON_MUSIC, H = window.HAEJEON, C = window.GAME_CORE, GAME = "haejeon", NAME = window.SITE.games.find((g) => g.slug === GAME).name;
   const SAVE = "haejeon-save", REC = "haejeon-rec", MUTE = "haejeon-music-off";
   const W = 360, TOP = 20, LEFT = 28, CELL = 32, BH = 346, SCALE = 2;
   const SHELL = 270, CUT = 1150, PAUSE = 550;                      // 장면 길이(1/1000초): 포탄 하나, 컷인, 숨 고르기
@@ -22,7 +22,7 @@
     { name: "견적필살", short: "필살", cut: "otter", help: "십자 모양 5칸을 포격합니다.", how: "적의 바다에서 십자의 가운데 칸을 누르세요." },
     { name: "정찰 비행", short: "정찰", cut: "plane", help: "3×3칸을 들여다봅니다. 맞히지는 않습니다.", how: "적의 바다에서 들여다볼 곳의 가운데를 누르세요." },
     { name: "덕돌무적", short: "무적", fx: 2, help: "이번 라운드에 날아온 포탄을 모두 쳐냅니다. 정찰은 막지 못합니다.", how: "이번 라운드에 날아온 포탄을 모두 쳐냅니다." },
-    { name: "어뢰", short: "어뢰", ship: 3, help: "한 줄로 나아가 처음 만난 배를 맞힙니다.", how: "어뢰를 쏠 줄을 누르세요. 방향은 단추로 바꿉니다." },
+    { name: "어뢰", short: "어뢰", ship: 3, help: "한 줄로 나아가 처음 만난 배를 맞힙니다.", how: "출발할 판 끝 쪽을 누르세요. 위아래 끝은 세로줄, 양옆 끝은 가로줄입니다." },
     { name: "미끼", short: "미끼", fx: 4, help: "내 바다에 국수 두 접시를 띄웁니다. 맞으면 적에게 명중으로 보이고, 다음 라운드에 들통납니다. 포탄이 들지 않습니다.", how: "내 바다의 빈 칸 두 곳을 누르세요. 포탄은 그대로 4발입니다." }
   ];
   const LEVEL = [
@@ -177,6 +177,10 @@
     }
     if (!isMain) return;
     if (!busy && (phase === "play" || phase === "deploy")) {
+      if (armed === 3 && (hover >= 0 || focused)) {                                        // 누르기 전에 어느 줄이 될지 보여 준다
+        const p = hover >= 0 ? hover : cursor, col = nearDir(p) >= 2;
+        H.lineCells({ axis: col ? "c" : "r", line: col ? p % 10 : Math.floor(p / 10) }).forEach((q) => box(g, q, x, y, null, "rgba(232,176,78,.16)"));
+      }
       if (hover >= 0 && !drag) box(g, hover, x, y, null, "rgba(236,214,174,.16)");
       if (focused) box(g, cursor, x, y, "#a8c878");
     }
@@ -196,7 +200,7 @@
     dirty = false;
     big.setTransform(SCALE, 0, 0, SCALE, 0, 0); big.imageSmoothingEnabled = false;
     big.fillStyle = "#28282a"; big.fillRect(0, 0, W, BH);
-    big.font = '12px "Noto Sans KR", sans-serif'; big.fillStyle = "#c8a472"; big.textAlign = "center"; big.textBaseline = "middle";
+    big.font = '12px "Noto Sans KR", sans-serif'; big.fillStyle = phase === "play" && !busy && main === 1 && (armed === 3 || (skill && skill.i === 3)) ? "#ffe08a" : "#c8a472"; big.textAlign = "center"; big.textBaseline = "middle";
     for (let i = 0; i < 10; i++) { big.fillText("가나다라마바사아자차"[i], LEFT + i * CELL + 16, 11); big.fillText(i + 1, 14, TOP + i * CELL + 17); }
     if (shake > 0) { shake = calm.matches ? 0 : shake - 1; big.translate((shake % 3 - 1) * 2, (shake % 2) * 2); }
     paintSea(big, phase === "deploy" ? 0 : main, LEFT, TOP, true);
@@ -363,6 +367,20 @@
     else { armed = i; main = i === 4 ? 0 : 1; if (i === 4) skill = { i: 4, at: [] }; say(ORDER[i].how + (i === 4 ? "" : " 포탄 1발을 대신 씁니다.")); }
     refresh();
   }
+  // 어뢰 겨누기. 누른 칸에서 가장 가까운 판 끝에서 출발한다: 왼쪽·오른쪽 끝이면 가로줄, 위·아래 끝이면 세로줄
+  function nearDir(p) { const r = Math.floor(p / 10), c = p % 10, d = [c, 9 - c, r, 9 - r]; return d.indexOf(Math.min(...d)); }
+  // 판 둘레의 글자(가~차)와 숫자(1~10)를 누르면 그 줄로 겨눈다. 같은 줄을 다시 누르면 반대쪽에서 출발한다
+  function tapLabel(e) {
+    if (phase !== "play" || busy || main !== 1 || !(armed === 3 || (skill && skill.i === 3))) return;
+    const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W - LEFT, y = ((e.clientY - r.top) / r.height) * BH - TOP;
+    const col = y < 0 && x >= 0 && x < 320, row = x < 0 && y >= 0 && y < 320;
+    if (!col && !row) return;
+    const line = Math.floor((col ? x : y) / CELL), same = skill && skill.i === 3 && skill.at.axis === (col ? "c" : "r") && skill.at.line === line;
+    torpDir = (col ? 2 : 0) + (same && torpDir % 2 === 0 ? 1 : 0);
+    torpCell = col ? Math.floor(torpCell / 10) * 10 + line : line * 10 + (torpCell % 10);
+    setTorp();
+  }
+  function setTorp() { aimTorp(); armed = null; trim(); sfx("pick"); say("화살표에서 출발합니다. 둘레의 글자나 숫자를 누르면 줄이 바뀝니다. 포탄 3발을 고르세요."); refresh(); }
   function aimTorp() { skill = { i: 3, at: { axis: torpDir < 2 ? "r" : "c", back: torpDir % 2 === 1, line: torpDir < 2 ? Math.floor(torpCell / 10) : torpCell % 10 } }; }
   function bad(t) { sfx("bad"); say(t); }
 
@@ -379,7 +397,7 @@
       refresh(); return;
     }
     if (main === 0) return bad("여기는 내 바다입니다. 작은 판을 눌러 적의 바다로 바꾸세요.");
-    if (armed === 3) { torpCell = p; aimTorp(); armed = null; trim(); sfx("pick"); say("화살표에서 출발합니다. 포탄 3발을 고르세요."); refresh(); return; }
+    if (armed === 3) { torpCell = p; torpDir = nearDir(p); setTorp(); return; }
     if (armed != null) {
       skill = { i: armed, at: p }; armed = null; sfx("pick");
       if (skill.i === 0) { const cross = H.crossCells(p); cells = cells.filter((q) => !cross.includes(q)); }
@@ -526,18 +544,22 @@
       sfx(over === 0 ? "win" : over === 1 ? "lose" : "draw");
     }
     phase = "over"; cutBox.hidden = true; refresh();
-    const { over, resigned: gave, first } = result, foe = LEVEL[game.level].name, rate = stat.shots ? Math.round((stat.hits / stat.shots) * 100) : 0;
+    const { over, resigned: gave, first } = result, score = H.toScore(game.level, over, game.round, 5 - H.alive(game.sides[1]));
+    const foe = LEVEL[game.level].name, rate = stat.shots ? Math.round((stat.hits / stat.shots) * 100) : 0;
     const head = over === 0 ? ["수장 완료!", `${foe}의 함대를 모두 가라앉혔다`] : over === 1 ? [gave ? "항복" : "패배", gave ? "백기를 올렸다" : `${foe}에게 함대를 모두 잃었다`] : ["공멸!", "두 함대가 같은 라운드에 함께 가라앉았다"];
     show(`
       <p class="game-reason"${over === 0 ? ' style="color:#ffe08a"' : ""}>${head[1]}</p>
       <h3>${head[0]}</h3>
+      ${gave ? "" : `<p class="hj-score"><b>${score.toLocaleString()}점</b></p>`}
       <p class="game-stats"><b>${game.round}라운드</b>${first ? ' <span class="badge new">최단 기록</span>' : ""} · 명중률 ${rate}%<br>격침 ${5 - H.alive(game.sides[1])}척 · 남은 내 배 ${H.alive(game.sides[0])}척</p>
       <div class="hj-levels">
         <button type="button" class="is-main" data-act="level" data-lv="${game.level}"><b>다시 하기</b></button>
         <button type="button" data-act="look"><b>바다 보기</b></button>
         <button type="button" data-act="title"><b>상대 바꾸기</b></button>
       </div>
-      ${over === 0 ? `<a class="btn" href="${C.bragUrl(`[놀이마당] ${NAME} ${eul(foe)} ${game.round}라운드 만에 수장`)}">자유게시판에 자랑하기</a>` : ""}`);
+      ${gave ? `<p class="game-submit-msg">항복한 판은 점수가 없습니다.</p>` : result.sent ? `<p class="game-submit-msg">명예의 전당에 올린 판입니다.</p>` : C.submitHtml()}
+      ${over === 0 ? `<a class="btn" href="${C.bragUrl(`[놀이마당] ${NAME} ${eul(foe)} ${game.round}라운드 만에 수장 (${score.toLocaleString()}점)`)}">자유게시판에 자랑하기</a>` : ""}`);
+    C.bindSubmit(overlay, GAME, score, () => { result.sent = true; C.loadHall($("hall-list"), GAME, 7, 10); });
   }
   const ACT = {
     level: (b) => { C.sound.unlock(); deploy(Number(b.dataset.lv)); },
@@ -571,7 +593,7 @@
   $("hj-fire").addEventListener("pointerup", () => { born = performance.now(); });
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    const p = cellAt(e); if (p < 0) return;
+    const p = cellAt(e); if (p < 0) return tapLabel(e);
     cursor = p; focused = false; dirty = true;
     if (phase === "deploy") deployDown(p); else tapSea(p);
   });
@@ -609,7 +631,7 @@
   menuBtn.title = "메뉴"; menuBtn.setAttribute("aria-label", "메뉴");
   menuBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" fill="currentColor"/></svg>';
 
-  showRecord(); title();
+  showRecord(); C.loadHall($("hall-list"), GAME, 7, 10); title();
   Promise.all([IMG.fleet, IMG.fx].map((i) => i.decode())).then(() => {
     cutIcons(); [...$("hj-orders").children].forEach((b, i) => { b.firstElementChild.style.cssText = iconStyle(i); }); dirty = true;
   }).catch(() => { /* 그림 없이도 진행은 된다 */ });

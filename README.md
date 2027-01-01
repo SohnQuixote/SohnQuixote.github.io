@@ -51,6 +51,7 @@ supabase/migrate-007-whack.sql       점수판에 승호인 잡기(whack, 최대
 supabase/migrate-008-line.sql        점수판에 뚝벤스보른(line, 최대 6000점 = 10초 완주) 추가 (005~007 내용 포함)
 supabase/migrate-009-line-max.sql    뚝벤스보른 최대 점수 9000점으로 (005~008 내용 포함)
 supabase/migrate-010-score-versions.sql  명예의 전당 버전별 순위 (009 다음에 실행. 실행한 뒤 003~009를 다시 돌리지 않는다)
+supabase/migrate-011-haejeon.sql  덕돌해전 점수를 명예의 전당에 받기 (010 다음에 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법

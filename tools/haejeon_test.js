@@ -71,6 +71,17 @@ const tests = {
       assert.strictEqual(g.over, both ? "draw" : 0);
     }
   },
+  "점수: 글로 되돌리면 같고, 센 상대·빠른 승리가 위, 진 판은 아래"() {
+    global.window = global.window || {}; require("../assets/js/config.js");
+    const show = window.SITE.games.find((g) => g.slug === "haejeon").scoreText, LV = ["수병", "함장", "토후"];
+    for (let l = 0; l < 3; l++) {
+      for (let r = 1; r < 60; r++) assert.strictEqual(show(H.toScore(l, 0, r, 5)), `${LV[l]} ${r}라운드`);
+      for (let n = 0; n < 5; n++) assert.strictEqual(show(H.toScore(l, 1, 12, n)), `${LV[l]} 패배(${n}척 격침)`);
+      assert.strictEqual(show(H.toScore(l, "draw", 12, 5)), `${LV[l]} 공멸`);
+    }
+    assert(H.toScore(2, 0, 59, 5) > H.toScore(1, 0, 1, 5)); assert(H.toScore(0, 0, 59, 5) > H.toScore(2, "draw", 9, 5));
+    assert.strictEqual(H.toScore(2, 0, 1, 5), 3590);                                     // DB submit_score의 최대 점수와 같아야 한다
+  },
   "저장했다 불러와도 같다"() {
     const g = game(); H.resolve(g, [use(4, [55, 56], 0, 1, 2, 3), idle(g, 1)]);
     assert.deepStrictEqual(JSON.parse(JSON.stringify(g)), g);

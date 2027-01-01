@@ -93,7 +93,7 @@
 
 #### 새 게임을 더할 때
 
-- [ ] DB: `scores.game` 제약과 `submit_score`의 최대 점수에 추가. 새 마이그레이션은 **010의 `submit_score`(인자 4개, `p_since` 포함)를 바탕으로** 만들고 `schema.sql`에도 반영한다.
+- [ ] DB: `scores.game` 제약과 `submit_score`의 최대 점수에 추가. 새 마이그레이션은 **번호가 가장 큰 마이그레이션의 `submit_score`(인자 4개, `p_since` 포함)를 바탕으로** 만들고 `schema.sql`에도 반영한다.
   009 이전 파일을 베끼면 인자 3개짜리 함수가 따로 생겨 점수 등록이 모호해진다
 - [ ] `config.js`의 `games`에 추가. 점수로 겨루지 않는 게임은 `hall: false`를 적으면 명예의 전당에서 빠진다. `since`에는 **첫 공개(main 병합) 시각**을 적는다. 그래야 시험하던 점수가 예전 버전으로 빠지고, 다음 업데이트 때 고칠 자리가 생긴다
 - [ ] 순위는 공통 함수로만 다룬다: `GAME_CORE.loadHall`, `GAME_CORE.bindSubmit`(또는 `STORE.topScores`·`submitScore`). 버전 구분과 딱지가 저절로 된다
