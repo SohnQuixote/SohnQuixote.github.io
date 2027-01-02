@@ -595,17 +595,34 @@ html.game-full-lock, html.game-full-lock body { overflow: hidden; overscroll-beh
 html.game-full-lock { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* 놀이마당: 덕돌질주 (game-deokdol-run.js). 게임은 iframe 안에서 돌고, 단추는 게임 화면을 가리지 않게 윗줄에 둔다 */
-.game-wrap.is-wide .run-stage .game-screen { background: #2e222f url(../img/pixel/deokdol-run-title.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+/* content-box: 테두리를 뺀 안쪽이 정확히 16:9여야 게임 둘레에 틈이 생기지 않는다 */
+.game-wrap.is-wide .run-stage .game-screen { box-sizing: content-box; background: #2e222f url(../img/pixel/deokdol-run-title.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+.game-wrap.is-wide .run-stage.is-playing .game-screen { background-image: none; }
 .run-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .game-wrap.is-wide .run-stage .game-overlay { justify-content: flex-end; padding-bottom: 5%; word-break: keep-all; background: linear-gradient(rgba(46, 34, 47, 0) 40%, #2e222f 62%); }
 .run-stage .game-tools { position: static; }
 .run-stage .game-tool { width: 30px; height: 30px; }
-@media (orientation: landscape) {
-  /* 눕힌 전체 화면: 윗줄을 없애고 단추만 오른쪽 여백(44px)에 띄워 게임을 최대한 크게 보인다 */
-  .run-stage.is-full .game-hud { position: absolute; top: env(safe-area-inset-top); right: env(safe-area-inset-right); width: auto; padding: 5px; background: none; border: 0; }
-  .run-stage.is-full .game-hud span { display: none; }
-  .run-stage.is-full .game-screen { border: 0; width: min(100% - 88px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--game-ratio))); }
-}
+/* 터치 조작판: 세로에서는 게임 아래 큰 단추 둘, 눕힌 전체 화면에서는 게임 뒤에 깔려 양옆 여백을 모두 단추로 만든다 */
+.run-pads { display: none; }
+.run-stage.is-touch.is-playing .run-pads { display: flex; gap: 10px; margin-top: 12px; }
+.run-pad { flex: 1; display: grid; place-items: center; height: 112px; border: 2px solid var(--ink); background: var(--ink); color: var(--gold-2); font: 800 20px/1 var(--font-head); touch-action: none; cursor: pointer; }
+.run-pad.is-down { background: var(--red); color: #fff; }
+.run-stage.is-full .game-screen { border: 0; }
+/* is-lying: 눕힌 전체 화면. 윗줄을 없애고 전체 화면 단추만 오른쪽 여백(44px)에 띄워 게임을 최대한 크게 보인다 */
+.run-stage.is-lying { --run-w: 100vw; --run-h: 100vh; --run-w: 100dvw; --run-h: 100dvh; }
+.run-stage.is-lying .game-hud { position: absolute; z-index: 2; top: env(safe-area-inset-top); right: env(safe-area-inset-right); width: auto; padding: 5px; background: none; border: 0; }
+.run-stage.is-lying .game-hud span { display: none; }
+.run-stage.is-lying .game-screen { z-index: 1; width: min(var(--run-w) - 88px, var(--run-h) * 16 / 9); }
+.run-stage.is-touch.is-playing.is-lying .run-pads { position: absolute; inset: 0; width: 100%; margin: 0; gap: 0; }
+.run-stage.is-lying .run-pad { height: 100%; border: 0; background: #05080f; place-items: end start; padding: 0 0 22px 9px; font-size: 13px; }
+.run-stage.is-lying .run-pad + .run-pad { place-items: end; padding: 0 9px 22px 0; }
+.run-stage.is-lying .run-pad span { width: 2em; line-height: 1.2; text-align: center; word-break: break-all; }   /* 여백이 44px뿐이라 두 글자씩 꺾는다 */
+.run-stage.is-lying .run-pad.is-down { background: #1b2a52; }
+/* is-turned: 기기가 세로인데 방향을 고정할 수 없을 때(아이폰) 판을 통째로 90도 돌려 가로로 보인다 */
+.run-stage.is-turned { --run-w: 100vh; --run-h: 100vw; --run-w: 100dvh; --run-h: 100dvw; inset: 0 auto auto 0; width: var(--run-w); height: var(--run-h); transform-origin: 0 0; transform: translateX(var(--run-h)) rotate(90deg); }
+/* is-typing: 돌려 놓은 동안 닉네임 자판이 뜨면 잠깐 바로 세워 맨 위에 둔다 (자판은 세로로 뜨기 때문) */
+.run-stage.is-full.is-typing { justify-content: flex-start; }
+.run-stage.is-touch.is-playing.is-typing .run-pads { display: none; }
 
 /* ---------- 반응형 ---------- */
 /* ---------- 놀이마당 ---------- */
