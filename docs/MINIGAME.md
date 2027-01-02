@@ -56,6 +56,8 @@
   - 명예의 전당에 올리려면 `supabase/migrate-007-whack.sql` 실행 필요
 - [x] 「덕돌해전」 싱글플레이 데모 (배틀쉽 기반 해전, 봇 셋) → `game-haejeon.html`, 기획·숫자 `docs/GAME-HAEJEON.md`
   - [x] 비실시간 2인 대전과 관전 (기획서 6·7·12장, `supabase/migrate-012-haejeon-match.sql`)
+- [x] 「덕돌질주」 이식 (MALMIZAL45 제작 Unity 게임) → `game-deokdol-run.html`, 기록 `docs/GAME-DEOKDOL-RUN.md`
+  - 명예의 전당에 올리려면 `supabase/migrate-013-deokdol-run.sql` 실행 필요
 - [ ] 위키 개선(ROADMAP 1단계)
 
 ### 상소문 받기 규칙 (코드의 숫자)

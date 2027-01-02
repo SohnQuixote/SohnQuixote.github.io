@@ -1,0 +1,13 @@
+DungGeunMo / 둥근모
+License notice embedded in original local font: Public Domain.
+Unmodified font from user-installed DungGeunMo.otf.
+Source font metadata:
+0: Public Domain
+1: DungGeunMo
+2: Regular
+4: DungGeunMo
+5: Version 1.301;PS 001.301;hotconv 1.0.88;makeotf.lib2.5.64775
+8: Kil Hyung-jin
+9: Kim Jung-tae, Darien Gavin Valentine
+11: http://cactus.tistory.com
+12: http://ith.kr

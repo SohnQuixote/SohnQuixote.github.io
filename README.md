@@ -20,6 +20,7 @@ game-duckman.html     미니게임 「덕맨」 데모 (팩맨 오마주, 세로
 game-whack.html       미니게임 「승호인 잡기」 데모 (두더지 잡기 40초, 마지막 5초 토후 연타, 세로 240×320) · game-whack.js 규칙·숫자 표
 game-line.html        미니게임 「뚝벤스보른」 데모 (줄 선 40명 빨리 들여보내기, 박자에 맞춰야 통과, 완주 시간 경쟁, 세로 360×480) · game-line.js 규칙·숫자 표
 game-haejeon.html     미니게임 「덕돌해전」 데모 (배틀쉽 기반 해전, 봇전, 세로 9:16) · haejeon-rules.js 규칙·봇(화면과 무관) · game-haejeon.js 화면·효과음 · haejeon-music.js 노래 악보 · haejeon-match.js 비실시간 2인 대전
+game-deokdol-run.html  미니게임 「덕돌질주」 (MALMIZAL45 제작 Unity 횡스크롤, 가로 16:9) · game-deokdol-run.js가 assets/games/의 빌드를 iframe으로 담는다
 404.html
 rules/                보드게임 룰 사이트 시범판 (idea-factory의 projects/boardgame-rules/scripts/build_preview.js가 만든 파일, 검색 제외. 여기서 직접 고치지 않는다)
 assets/js/config.js   사이트 이름, 메뉴, 게시판 분류, Supabase 값  ← 대부분 여기만 고치면 된다
@@ -31,6 +32,7 @@ assets/js/home.js | board.js | view.js | write.js | games.js   페이지별 로�
 assets/css/style.css  디자인 (색은 :root 변수)
 assets/img/           덕돌아 초상(king.jpg, king-face.jpg), 이벤트 포스터
 assets/img/pixel/     덕돌아 도트 (portrait 32×40, sprite 24×30×4프레임)
+assets/games/         외부 제작 게임의 원본 빌드 (덕돌질주. 저작권은 제작자에게 있으니 고치지 않는다)
 tools/pixel/duckdol.py  도트 원본(글자 지도) → PNG 생성 스크립트 (배포되지 않음)
 tools/pixel/duckman.py  덕맨 도트 원본: 캐릭터·아이템·맵 → PNG, 길 정보 → duckman-map.js, 미로 검사 포함
 tools/pixel/whack.py    승호인 잡기 도트 원본: 캐릭터·아이템·장독·배경 → PNG, 시안 GIF
@@ -55,6 +57,7 @@ supabase/migrate-009-line-max.sql    뚝벤스보른 최대 점수 9000점으로
 supabase/migrate-010-score-versions.sql  명예의 전당 버전별 순위 (009 다음에 실행. 실행한 뒤 003~009를 다시 돌리지 않는다)
 supabase/migrate-011-haejeon.sql  덕돌해전 점수를 명예의 전당에 받기 (010 다음에 실행)
 supabase/migrate-012-haejeon-match.sql  덕돌해전 비실시간 2인 대전 (011 다음에 실행)
+supabase/migrate-013-deokdol-run.sql  덕돌질주 점수와 닉네임 최고 점수 조회 (012 다음에 실행)
 docs/ROADMAP.md       위키 레퍼런스 개선 목록 (단계·난이도·결정할 것)
 docs/DOMAIN.md        duckdol.wiki 커스텀 도메인 연결 절차 (이후 기획, 보류)
 docs/MINIGAME.md      놀이마당: 게임 아이디어, 상소문 받기 규칙, 점수판 운영 방법
@@ -64,6 +67,7 @@ docs/GAME-WHACK.md      「승호인 잡기」 기획·결정·숫자·모의실
 docs/GAME-LINE.md       「뚝벤스보른」 기획·결정·숫자·모의실험 기록 (데모 개발함)
 docs/haejeon-plan.html  덕돌해전 기획 아티팩트 원본 (어명 시연판 포함, 배포되지 않음)
 docs/GAME-HAEJEON.md    「덕돌해전」 기획·결정·숫자·모의실험 기록: 배틀쉽 기반 해전, 봇전 + 비실시간 2인 대전 (봇전, 대전, 관전)
+docs/GAME-DEOKDOL-RUN.md 「덕돌질주」 이식 기록: 저작권, 점수 연결, 터치 오류 우회, 새 빌드로 바꾸는 방법
 docs/GAME-SURVIVOR.md   「덕돌아 서바이버」 기획·결정·밸런스 기록 (데모 스테이지 1 개발함)
 .github/workflows/pages.yml   push하면 정적 파일만 배포
 ```

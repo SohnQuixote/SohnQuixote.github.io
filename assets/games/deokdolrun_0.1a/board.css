@@ -1,0 +1,7 @@
+/* Keyboard, pointer targets and semantic text only. Unity draws all visible pixels. */
+#game-overlay[hidden]{display:none}
+#game-overlay{position:absolute;inset:0;opacity:0;overflow:hidden;touch-action:manipulation}
+#game-overlay :is(input,button){position:absolute;display:block;box-sizing:border-box;pointer-events:auto;padding:0;margin:0;border:0;font-size:16px}
+#game-overlay button{cursor:pointer}
+#game-overlay input{cursor:text}
+#game-overlay :is(h2,p,ol,strong){position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none;margin:0;padding:0}

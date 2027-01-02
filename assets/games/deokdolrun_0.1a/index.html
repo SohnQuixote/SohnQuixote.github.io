@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>덕돌질주</title>
+<link rel="stylesheet" href="board.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#2e222f;height:100%;overflow:hidden}
+body{display:grid;place-items:center;height:100vh;height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+main{position:relative;width:min(100vw,177.77778vh);width:min(calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc(177.77778vh - 1.7777778 * (env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px))));width:min(calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc(177.77778dvh - 1.7777778 * (env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px))));aspect-ratio:16/9;touch-action:none}
+canvas,#loading{display:block;width:100%;height:100%;outline:none;image-rendering:pixelated}
+#loading{position:absolute;inset:0;background:#2e222f url("Art/Lobby/NowLoading.png") center/100% 100% no-repeat}
+#bar{position:absolute;left:29.16667%;top:56.296296%;height:1.48148%;width:41.66667%;background:#f9c22b;transform-origin:left;transform:scaleX(0)}
+#retry{position:absolute;left:50%;top:85%;transform:translateX(-50%);padding:6px 12px;background:#2e222f;border:1px solid #f9c22b;color:white;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<canvas id="game" width="960" height="540" tabindex="0" aria-label="덕돌질주"></canvas>
+<div id="loading" role="status" aria-label="NOW LOADING. © 2027 MALMIZAL45. All rights reserved.">
+<div id="bar"></div><button hidden id="retry">로딩 실패 · 다시 시도</button>
+</div>
+</main>
+<script src="board.js"></script>
+<script>
+const canvas=document.querySelector('#game'), loading=document.querySelector('#loading'),bar=document.querySelector('#bar'), retry=document.querySelector('#retry');
+canvas.addEventListener("contextmenu",event=>event.preventDefault());
+// Losing the page/device cancels outstanding touch IDs; never replay a held
+// contact or its synthetic mouse event on return.
+function cancelTouchInput(){window.deokdolUnity?.SendMessage("Viewport 480x270","CancelTouchInput");}
+window.addEventListener("blur",cancelTouchInput);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelTouchInput();});
+function failed(error){ console.error(error);retry.hidden=false }
+retry.onclick=()=>location.reload();
+const loader=document.createElement("script"),start=performance.now();
+loader.src="Build/deokdolrun_0.1a.loader.js";
+loader.onerror=failed;
+loader.onload=()=>createUnityInstance(canvas,{
+dataUrl:"Build/deokdolrun_0.1a.data.unityweb",
+frameworkUrl:"Build/deokdolrun_0.1a.framework.js.unityweb",
+codeUrl:"Build/deokdolrun_0.1a.wasm.unityweb",
+streamingAssetsUrl:"StreamingAssets",
+companyName:"JYEO Games",
+productName:"Deokdol Run",
+productVersion:"0.1a",
+matchWebGLToCanvasSize:false
+},p=>{bar.style.transform="scaleX("+(Math.floor(p*25)/25)+")"}).then(instance=>{
+ window.deokdolUnity=instance;
+ bar.style.transform="scaleX(1)";
+ setTimeout(()=>{
+   loading.remove();
+ },Math.max(0,1900-(performance.now()-start)));
+}).catch(failed);
+document.body.appendChild(loader);
+</script>
+</body>
+</html>

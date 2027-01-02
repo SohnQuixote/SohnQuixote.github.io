@@ -50,6 +50,7 @@ window.SITE = {
         { label: "승호인 잡기", href: "game-whack.html" },
         { label: "뚝벤스보른", href: "game-line.html" },
         { label: "덕돌해전", href: "game-haejeon.html" },
+        { label: "덕돌질주", href: "game-deokdol-run.html" },
         { label: "명예의 전당", href: "games.html#hall" }
       ]
     },
@@ -118,6 +119,15 @@ window.SITE = {
         const won = n >= 1000, k = won ? 1000 : 100, foe = ["수병", "함장", "토후"][Math.floor(n / k) - 1], x = (n % k) / 10;
         return foe + (won ? ` ${60 - x}라운드` : x === 9 ? " 공멸" : ` 패배(${x}척 격침)`);
       }
+    },
+    {
+      // MALMIZAL45가 만든 Unity 게임. slug는 게임 안(board.js)에 박혀 있어 바꾸면 순위 연결이 끊긴다. docs/GAME-DEOKDOL-RUN.md
+      slug: "deokdol-run", name: "덕돌질주", href: "game-deokdol-run.html",
+      desc: "궁궐에 숨어든 승호인을 밟고 넘으며 달리는 횡스크롤 질주. 세 구간의 목표 점수를 채워 탈출하라! 제작 MALMIZAL45. (베타 · 1스테이지)",
+      thumb: "assets/img/pixel/deokdol-run-thumb.png",
+      since: "2027-01-02T08:00:00Z",                     // 첫 공개 직전. 그 전 점수는 없다
+      // 탈출하면 100000점을 더해 저장한다 (탈출이 언제나 실패보다 위). 보여 줄 때 되돌린다
+      scoreText: (n) => (n >= 100000 ? "탈출 " : "") + (n % 100000).toLocaleString() + "점"
     }
   ],
 
