@@ -167,12 +167,16 @@
   const submitScore = (game, nickname, score) =>
     rpc("submit_score", { p_game: game, p_nickname: nickname, p_score: score, p_since: sinceOf(game) });
 
+  // 닉네임 하나의 지금 버전 최고 점수. 기록이 없으면 null (덕돌질주의 "조회". supabase/migrate-013-deokdol-run.sql)
+  const nicknameBest = (game, nickname) =>
+    rpc("nickname_best", { p_game: game, p_nickname: nickname, p_since: sinceOf(game) });
+
   // 덕돌해전 대전: haejeon_ 로 시작하는 함수를 부른다 (haejeon-match.js, layout.js)
   const haejeon = (name, args) => rpc("haejeon_" + name, args || {});
 
   window.STORE = {
     enabled, loadPosts, loadComments, render, isHtml,
     createPost, updatePost, verifyPost, deletePost, upvote, view,
-    addComment, deleteComment, uploadImage, topScores, submitScore, haejeon
+    addComment, deleteComment, uploadImage, topScores, submitScore, nicknameBest, haejeon
   };
 })();
