@@ -49,11 +49,12 @@
       <div class="hj-rooms" id="hj-rooms"><p class="game-stats">방을 불러오는 중…</p></div>
       <div class="hj-pair"><button type="button" class="btn primary" data-m="new">방 만들기</button><button type="button" class="btn" data-m="lobby">새로 고침</button><button type="button" class="btn" data-m="title">처음으로</button></div>`);
     try {
-      const have = rooms(), [list, my] = await Promise.all([call("list"), have.length ? call("mine", { p_keys: have.map((r) => ({ code: r.code, token: r.token })) }) : []]);
+      const have = rooms(), [list, all] = await Promise.all([call("list"), have.length ? call("mine", { p_keys: have.map((r) => ({ code: r.code, token: r.token })) }) : []]);
       if (where !== "lobby") return;
-      keep(have.filter((r) => my.some((m) => m.code === r.code)));                       // 지워진 방은 잊는다
+      const my = all.filter((m) => m.over !== "void");                                   // 승패 없이 닫힌 방은 보여 주지 않는다 (남의 방은 서버가 뺀다)
+      keep(have.filter((r) => my.some((m) => m.code === r.code)));                       // 지워지거나 닫힌 방은 잊는다
       const isMine = (r) => my.some((m) => m.code === r.code), others = list.filter((r) => !isMine(r));
-      const state = (m) => (m.state === "over" ? (m.over === "draw" ? "공멸" : m.over === "void" ? "닫힘" : m.over === 0 ? "승리" : "패배") : m.turn ? (m.state === "play" ? `내 차례 · ${m.round}라운드 · ${spell(m.left)} 남음` : "함대를 배치할 차례") : m.state === "open" ? "상대를 기다리는 중" : `상대 차례 · ${m.round ? m.round + "라운드 · " : ""}${spell(m.left)} 남음`);
+      const state = (m) => (m.state === "over" ? (m.over === "draw" ? "공멸" : m.over === 0 ? "승리" : "패배") : m.turn ? (m.state === "play" ? `내 차례 · ${m.round}라운드 · ${spell(m.left)} 남음` : "함대를 배치할 차례") : m.state === "open" ? "상대를 기다리는 중" : `상대 차례 · ${m.round ? m.round + "라운드 · " : ""}${spell(m.left)} 남음`);
       const part = (t, a) => (a.length ? `<h5>${t}</h5><ul>${a.join("")}</ul>` : "");
       document.getElementById("hj-rooms").innerHTML =
         part("내 방", my.map((m) => row({ ...m, names: [m.names[0], m.names[1] || "빈자리"] }, "enter", m.state === "over" ? "보기" : "들어가기", state(m), m.turn)))
