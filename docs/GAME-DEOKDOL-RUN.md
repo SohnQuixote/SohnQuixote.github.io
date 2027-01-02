@@ -41,6 +41,8 @@ JSPI가 있는 브라우저(최신 크롬 등)에서 화면을 터치하면 Unit
 `game-deokdol-run.js`의 `avoidTouchError`가 터치 기기의 iframe 안에서만 JSPI를 없는 것으로 만들어, Unity가 준비해 둔 다른 길로 가게 한다.
 제작자가 고친 빌드를 주면 이 함수를 지운다.
 
+운영 DB에는 `migrate-013-deokdol-run.sql`을 2027-01-02에 적용했다.
+
 ## 새 빌드를 받으면
 
 - [ ] 새 폴더를 `assets/games/`에 통째로 넣고(`LICENSE.md` 포함) `game-deokdol-run.js`의 `BUILD`를 고친 뒤 옛 폴더를 지운다
